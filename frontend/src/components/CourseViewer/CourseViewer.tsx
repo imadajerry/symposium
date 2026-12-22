@@ -6,7 +6,7 @@ import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
 import { Alert, Badge, Button, Card, CardHeader, EmptyState } from '../ui';
 
-const CourseViewer: React.FC = () => {
+const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true }) => {
   const { canManageCourses } = useAuth();
   const {
     courses,
@@ -52,7 +52,7 @@ const CourseViewer: React.FC = () => {
   return (
     <div className="flex flex-col gap-5">
       {/* Course picker */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Subjects">
+      {showPicker && <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Subjects">
         {courses.map((c) => (
           <button
             key={c.id}
@@ -69,13 +69,11 @@ const CourseViewer: React.FC = () => {
             {c.title}
           </button>
         ))}
-      </div>
+      </div>}
 
       {activeCourse ? (
         <div className="w-full max-w-4xl space-y-5">
-          <div className="relative overflow-hidden rounded-card bg-brand-600 text-white p-6 md:p-8 shadow-card">
-            <div aria-hidden className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-accent/30" />
-            <div aria-hidden className="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-white/10" />
+          <div className="rounded-card bg-brand-600 text-white p-6 md:p-8 shadow-card">
             <div className="relative flex items-start justify-between gap-4 flex-wrap">
               <div className="flex-1 min-w-0">
                 <p className="text-xs uppercase tracking-widest text-white/70 mb-2">Subject</p>

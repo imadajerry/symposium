@@ -10,3 +10,4 @@ export type { TabItem } from './Tabs';
 export { Modal } from './Modal';
 export { EmptyState, Spinner } from './EmptyState';
 export { Logo } from './Logo';
+export { Stat, ProgressBar } from './Stat';
