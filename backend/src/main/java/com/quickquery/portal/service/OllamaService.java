@@ -405,6 +405,16 @@ public class OllamaService {
    * or null when the model is unavailable or its output is unusable.
    */
   public JsonNode generateQuiz(String subjectTitle, String topic, List<RetrievalService.Retrieved> sources, int count) {
+    return generateQuiz(subjectTitle, topic, sources, count, null, List.of());
+  }
+
+  /**
+   * Adaptive variant: {@code difficulty} ("foundational", "intermediate" or "challenging", may be
+   * null) tunes the questions to the student's level, and {@code missed} lists earlier questions the
+   * student got wrong so the new quiz tests those ideas again from a different angle.
+   */
+  public JsonNode generateQuiz(String subjectTitle, String topic, List<RetrievalService.Retrieved> sources, int count,
+      String difficulty, List<String> missed) {
     StringBuilder context = new StringBuilder();
     for (int i = 0; i < sources.size(); i++) {
       RetrievalService.Retrieved r = sources.get(i);
@@ -417,7 +427,7 @@ public class OllamaService {
 
         Write exactly %d multiple-choice questions that check real understanding of this topic
         (concepts, reasoning, applying a formula or definition), not trivia about the syllabus itself.
-        Base every question on the course sources below. Mix easy and harder questions.
+        Base every question on the course sources below. %s
         Each question has exactly 4 options, one of them correct. Make the wrong options plausible
         (common misconceptions). Vary the position of the correct option.
 
@@ -435,7 +445,7 @@ public class OllamaService {
 
         Course sources:
         %s
-        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count,
+        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count, levelInstruction(difficulty, missed),
         context.isEmpty() ? "(no course sources available)" : context.toString().strip());
     LlmJson result = generateJson(prompt);
     if (result.json() == null) {
@@ -443,6 +453,24 @@ public class OllamaService {
       return null;
     }
     return result.json();
+  }
+
+  static String levelInstruction(String difficulty, List<String> missed) {
+    StringBuilder sb = new StringBuilder();
+    if ("foundational".equals(difficulty)) {
+      sb.append("The student is struggling with this topic: keep the questions foundational (definitions, one-step reasoning) and make the explanations teach the idea.");
+    } else if ("challenging".equals(difficulty)) {
+      sb.append("The student mostly understands this topic: make the questions challenging (multi-step reasoning, edge cases, applying the idea to a new situation).");
+    } else if ("intermediate".equals(difficulty)) {
+      sb.append("The student partly understands this topic: use medium-difficulty questions that apply the ideas.");
+    } else {
+      sb.append("Mix easy and harder questions.");
+    }
+    if (missed != null && !missed.isEmpty()) {
+      sb.append(" The student previously got these questions wrong; test the same underlying ideas again from a different angle, without repeating the wording:");
+      for (String q : missed) sb.append("\n          - ").append(q.length() > 200 ? q.substring(0, 200) : q);
+    }
+    return sb.toString();
   }
 
   /** Largest file sent inline to a vision model (Gemini's inline request limit is 20 MB). */

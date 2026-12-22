@@ -485,6 +485,14 @@ public class PortalController {
     return quizService.create(subjectId, user.id(), request.topic(), request.topicId(), request.count());
   }
 
+  /** The student's weakest topics, for "practise what I'm weakest on". */
+  @GetMapping("/subjects/{subjectId}/quizzes/recommendations")
+  public List<com.quickquery.portal.service.QuizAdvisor.Recommendation> quizRecommendations(
+      @AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectAccess(user, subjectId);
+    return quizService.recommend(subjectId, user.id());
+  }
+
   @PostMapping("/quizzes/{quizId}/attempts")
   public QuizService.QuizResult submitQuiz(@AuthenticationPrincipal ApiUser user, @PathVariable UUID quizId,
       @RequestBody SubmitQuizRequest request) {

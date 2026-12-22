@@ -330,6 +330,17 @@ const SentimentWidget: React.FC = () => {
           Not sure? Take a practice quiz
         </button>
 
+        <button
+          type="button"
+          disabled={!activeCourseId}
+          onClick={() => setQuizFor({ topic: '', topicId: null })}
+          className="mt-2 w-full text-xs font-semibold rounded-lg border border-purple-200 bg-white text-purple-700 px-3 py-2 flex items-center justify-center gap-1.5 transition-colors hover:bg-purple-50"
+          title="Practise the topic your check-ins show you are weakest on"
+        >
+          <ListChecks className="w-3.5 h-3.5" />
+          Quiz me on my weakest topic
+        </button>
+
         {quizFor && activeCourseId && (
           <PracticeQuizModal
             subjectId={activeCourseId}
