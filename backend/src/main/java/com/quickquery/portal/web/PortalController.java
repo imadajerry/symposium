@@ -4,6 +4,8 @@ import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
 import com.quickquery.portal.service.ContentReview;
 import com.quickquery.portal.data.QuizRepository;
+import com.quickquery.portal.service.EmbeddingService;
+import com.quickquery.portal.service.QuestionClusterer;
 import com.quickquery.portal.service.QuizService;
 import com.quickquery.portal.model.ApiDtos.*;
 import com.quickquery.portal.model.ApiUser;
@@ -45,12 +47,14 @@ public class PortalController {
   private final OllamaService ollama;
   private final ContentGenerationService contentGeneration;
   private final RetrievalService retrieval;
+  private final EmbeddingService embeddings;
   private final QuizService quizService;
   private final QuizRepository quizRepository;
   private final GenerationJobRepository jobs;
 
   public PortalController(PortalRepository repository, FileStorageService fileStorage, OllamaService ollama, ContentGenerationService contentGeneration, RetrievalService retrieval,
-      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs) {
+      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings) {
+    this.embeddings = embeddings;
     this.jobs = jobs;
     this.quizService = quizService;
     this.quizRepository = quizRepository;
@@ -273,6 +277,27 @@ public class PortalController {
   public List<Question> questions(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
     requireSubjectAccess(user, subjectId);
     return repository.listQuestions(subjectId);
+  }
+
+  /** Teachers: groups of similar student questions in this subject, so repeated questions can be answered once. */
+  @GetMapping("/subjects/{subjectId}/questions/clusters")
+  public List<Map<String, Object>> questionClusters(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectManager(user, subjectId);
+    List<Question> all = repository.listQuestions(subjectId);
+    List<Question> recent = all.size() > 200 ? all.subList(0, 200) : all;
+    List<float[]> vectors = recent.isEmpty() ? List.of() : embeddings.embedDocuments(recent.stream().map(Question::content).toList());
+    List<QuestionClusterer.Item> items = new java.util.ArrayList<>();
+    for (int i = 0; i < recent.size(); i++) {
+      Question q = recent.get(i);
+      items.add(new QuestionClusterer.Item(q.id(), q.content(), q.upvotes(), q.isAnswered(), vectors == null ? null : vectors.get(i)));
+    }
+    Map<UUID, Question> byId = recent.stream().collect(java.util.stream.Collectors.toMap(Question::id, q -> q));
+    return QuestionClusterer.cluster(items).stream().map(c -> Map.<String, Object>of(
+        "representative", c.representative(),
+        "size", c.size(),
+        "unanswered", c.unanswered(),
+        "upvotes", c.upvotes(),
+        "questions", c.questionIds().stream().map(id -> Map.of("id", id, "content", byId.get(id).content(), "answered", byId.get(id).isAnswered())).toList())).toList();
   }
 
   @PostMapping("/subjects/{subjectId}/questions")
