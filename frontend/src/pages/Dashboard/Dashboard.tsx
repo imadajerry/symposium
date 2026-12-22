@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Bot, X } from 'lucide-react';
+import { BookOpen, Bot, LineChart, MessagesSquare, Plus, X } from 'lucide-react';
 import {
   CourseViewer,
   QuestionFeed,
@@ -9,7 +9,17 @@ import {
   LlmDialog,
   PeerThreads,
 } from '../../components';
+import { Alert, Button, Spinner, Tabs } from '../../components/ui';
+import type { TabItem } from '../../components/ui';
 import { useAuth, useData } from '../../context';
+
+type DashboardTab = 'learning' | 'discussions' | 'insights';
+
+const TABS: TabItem<DashboardTab>[] = [
+  { id: 'learning', label: 'Learning material', icon: <BookOpen className="w-4 h-4" /> },
+  { id: 'discussions', label: 'Discussions & Q&A', icon: <MessagesSquare className="w-4 h-4" /> },
+  { id: 'insights', label: 'Insights', icon: <LineChart className="w-4 h-4" /> },
+];
 
 interface DashboardProps {
   onAdminClick?: () => void;
@@ -19,111 +29,66 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
   const { canManageCourses } = useAuth();
   const { isLoading, error } = useData();
   const [showCourseUpload, setShowCourseUpload] = useState(false);
-  const [activeTab, setActiveTab] = useState<'learning' | 'discussions' | 'insights'>('learning');
+  const [activeTab, setActiveTab] = useState<DashboardTab>('learning');
   const [isLlmOpen, setIsLlmOpen] = useState(false);
 
   return (
-    <div className="min-h-screen p-4 md:p-8 flex flex-col gap-4 max-w-[1600px] mx-auto relative">
+    <div className="min-h-screen">
       <Header onAdminClick={onAdminClick} />
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-5">
+        {error && <Alert tone="error">{error}</Alert>}
 
-      {/* Action Bar & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 mb-2">
-        <div className="flex items-center gap-6 overflow-x-auto">
-          <button 
-            onClick={() => setActiveTab('learning')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'learning' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Learning Material
-          </button>
-          <button 
-            onClick={() => setActiveTab('discussions')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'discussions' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Discussions & Q&A
-          </button>
-          <button 
-            onClick={() => setActiveTab('insights')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'insights' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Insights
-          </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Tabs items={TABS} value={activeTab} onChange={setActiveTab} />
+          {canManageCourses && (
+            <Button icon={<Plus className="w-4 h-4" />} onClick={() => setShowCourseUpload(true)}>
+              Add course
+            </Button>
+          )}
         </div>
 
-        {/* Add Course Button (Teachers/Admins only) */}
-        {canManageCourses && (
-          <div className="flex justify-end pb-2">
-            <button
-              onClick={() => setShowCourseUpload(true)}
-              className="btn-primary flex items-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Add Course
-            </button>
-          </div>
-        )}
+        <main className="min-h-[600px] animate-fade-in" key={activeTab}>
+          {activeTab === 'learning' && <CourseViewer />}
+
+          {activeTab === 'discussions' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-220px)] min-h-[600px]">
+              <div className="lg:col-span-8 h-full flex flex-col">
+                {isLoading ? <Spinner label="Loading discussions…" /> : <QuestionFeed />}
+              </div>
+              <div className="lg:col-span-4 h-full flex flex-col gap-4 overflow-y-auto">
+                {!isLoading && <PeerThreads />}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'insights' && (
+            <div className="max-w-4xl mx-auto">
+              {isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget />}
+            </div>
+          )}
+        </main>
       </div>
 
-      <main className="flex-1 min-h-[700px]">
-        {activeTab === 'learning' && (
-          <div className="h-full animate-in fade-in duration-500">
-            <CourseViewer />
-          </div>
-        )}
-
-        {activeTab === 'discussions' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-280px)] min-h-[600px] animate-in fade-in duration-500">
-            <div className="lg:col-span-8 h-full flex flex-col">
-              {isLoading ? (
-                <div className="glass-panel p-6 text-gray-500">Loading backend data...</div>
-              ) : (
-                <QuestionFeed />
-              )}
-            </div>
-            <div className="lg:col-span-4 h-full flex flex-col gap-4 overflow-y-auto">
-              {!isLoading && <PeerThreads />}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'insights' && (
-          <div className="max-w-4xl mx-auto animate-in fade-in duration-500">
-            {isLoading ? (
-              <div className="glass-panel p-6 text-gray-500">Loading backend data...</div>
-            ) : (
-              <SentimentWidget />
-            )}
-          </div>
-        )}
-      </main>
-
-      {/* Floating LLM Dialog */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+      {/* AI assistant launcher */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
         {isLlmOpen && (
-          <div className="w-80 sm:w-96 shadow-2xl rounded-2xl overflow-hidden bg-white/50 backdrop-blur-xl border border-white/60 mb-4 animate-in slide-in-from-bottom-4 duration-300 relative">
+          <div className="w-80 sm:w-96 rounded-card overflow-hidden bg-surface border border-line shadow-pop animate-fade-in">
             <LlmDialog pageContext={activeTab} onClose={() => setIsLlmOpen(false)} />
           </div>
         )}
-        <button 
+        <button
           onClick={() => setIsLlmOpen(!isLlmOpen)}
-          className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/30 hover:scale-105 transition-all duration-300 ${isLlmOpen ? 'bg-gray-800 text-white shadow-gray-500/30 rotate-180' : 'btn-primary'}`}
+          className="w-14 h-14 rounded-full flex items-center justify-center bg-brand-600 text-white shadow-pop hover:bg-brand-700 transition-colors"
+          aria-label={isLlmOpen ? 'Close AI assistant' : 'Open AI assistant'}
           title="AI Learning Assistant"
         >
           {isLlmOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
         </button>
       </div>
 
-      {/* Course Upload Modal */}
       {showCourseUpload && (
-        <CourseUpload
-          onClose={() => setShowCourseUpload(false)}
-          onSuccess={() => setShowCourseUpload(false)}
-        />
+        <CourseUpload onClose={() => setShowCourseUpload(false)} onSuccess={() => setShowCourseUpload(false)} />
       )}
     </div>
   );
