@@ -458,13 +458,13 @@ public class OllamaService {
                 Map.of("inline_data", Map.of("mime_type", mimeType, "data", base64)),
                 Map.of("text", prompt)))),
             "generationConfig", Map.of("temperature", 0.0, "maxOutputTokens", GEMINI_MAX_OUTPUT_TOKENS));
-        String body = geminiRestClient.post()
+        String body = bodyText(geminiRestClient.post()
             .uri("/v1beta/models/" + geminiModel() + ":generateContent")
             .header("x-goog-api-key", properties.geminiApiKey())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .retrieve()
-            .body(String.class);
+            .body(byte[].class));
         JsonNode candidates = body == null ? null : MAPPER.readTree(body).path("candidates");
         if (candidates != null && candidates.isArray() && !candidates.isEmpty()) {
           String text = geminiText(candidates.get(0)).strip();
@@ -548,19 +548,24 @@ public class OllamaService {
         : DEFAULT_GEMINI_MODEL;
   }
 
+  /** Decodes a response body as UTF-8 regardless of the Content-Type the server sent. */
+  private static String bodyText(byte[] bytes) {
+    return bytes == null ? null : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+  }
+
   /** Calls Gemini generateContent and returns the parsed response envelope. */
   private JsonNode callGemini(String prompt, Map<String, Object> generationConfig) throws Exception {
     Map<String, Object> request = Map.of(
         "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
         "generationConfig", generationConfig
     );
-    String responseBody = geminiRestClient.post()
+    String responseBody = bodyText(geminiRestClient.post()
         .uri("/v1beta/models/" + geminiModel() + ":generateContent")
         .header("x-goog-api-key", properties.geminiApiKey())
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
         .retrieve()
-        .body(String.class);
+        .body(byte[].class));
     if (responseBody == null || responseBody.isBlank()) return MAPPER.createObjectNode();
     return MAPPER.readTree(responseBody);
   }
@@ -635,12 +640,12 @@ public class OllamaService {
       request.put("format", "json");
       request.put("options", options);
 
-      String responseBody = restClient.post()
+      String responseBody = bodyText(restClient.post()
           .uri("/api/generate")
           .contentType(MediaType.APPLICATION_JSON)
           .body(request)
           .retrieve()
-          .body(String.class);
+          .body(byte[].class));
 
       if (responseBody == null || responseBody.isBlank()) {
         return LlmJson.fail(null, "Ollama returned an empty response");
