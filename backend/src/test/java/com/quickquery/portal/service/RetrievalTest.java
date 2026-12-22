@@ -72,4 +72,23 @@ class RetrievalTest {
     assertEquals("\n\n**Sources:** [2] Lecture 3", OllamaService.sourcesFooter("Backprop uses the chain rule [2]. See [9].", sources));
     assertEquals("", OllamaService.sourcesFooter("No citations.", sources));
   }
+
+  @Test
+  void diversifySkipsNearDuplicatesInFavourOfAnotherUnit() {
+    List<Chunk> all = List.of(
+        chunk("Lecture", "backpropagation computes gradients with the chain rule", null),
+        chunk("Lecture", "backpropagation computes gradients with the chain rule again", null),
+        chunk("Unit 3", "gradients also appear in optimisation methods such as momentum", null));
+    List<Integer> picked = RetrievalService.diversify(all, new double[] {1.0, 0.98, 0.8}, "m", 2);
+    assertEquals(List.of(0, 2), picked);
+  }
+
+  @Test
+  void onlyShortOrReferringQuestionsAreRewritten() {
+    List<OllamaService.Turn> history = List.of(new OllamaService.Turn("user", "What is backpropagation?"));
+    assertTrue(OllamaService.looksLikeFollowUp("explain that more simply", history));
+    assertTrue(OllamaService.looksLikeFollowUp("why?", history));
+    assertEquals(false, OllamaService.looksLikeFollowUp("How does the perceptron learning rule update weights?", history));
+    assertEquals(false, OllamaService.looksLikeFollowUp("why?", List.of()));
+  }
 }

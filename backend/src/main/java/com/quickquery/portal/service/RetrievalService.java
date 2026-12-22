@@ -4,11 +4,14 @@ import com.quickquery.portal.data.ChunkRepository;
 import com.quickquery.portal.data.ChunkRepository.Chunk;
 import com.quickquery.portal.data.ChunkRepository.Source;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -117,12 +120,53 @@ public class RetrievalService {
           : keyword[i];
     }
     boolean anySignal = java.util.Arrays.stream(scores).anyMatch(s -> s > 0);
-    return IntStream.range(0, all.size())
-        .boxed()
-        // with no signal at all (e.g. "hi"), fall back to the course overview / first units
-        .sorted(anySignal ? Comparator.comparingDouble((Integer i) -> scores[i]).reversed() : Comparator.naturalOrder())
-        .limit(k)
+    // with no signal at all (e.g. "hi"), fall back to the course overview / first units
+    List<Integer> order = IntStream.range(0, all.size()).boxed().toList();
+    if (!anySignal) {
+      return order.stream().limit(k)
+          .map(i -> new Retrieved(all.get(i).sourceType(), all.get(i).sourceTitle(), all.get(i).content(), scores[i]))
+          .toList();
+    }
+    return diversify(all, scores, model, k).stream()
         .map(i -> new Retrieved(all.get(i).sourceType(), all.get(i).sourceTitle(), all.get(i).content(), scores[i]))
         .toList();
+  }
+
+  /** Trade-off between relevance and novelty in {@link #diversify} (1 = pure relevance). */
+  static final double MMR_LAMBDA = 0.75;
+
+  /**
+   * Maximal marginal relevance: greedily picks chunks that are relevant but not near-duplicates
+   * of chunks already picked (overlapping material chunks otherwise crowd out other units).
+   */
+  static List<Integer> diversify(List<Chunk> all, double[] scores, String model, int k) {
+    List<Set<String>> tokenSets = all.stream().map(c -> (Set<String>) new HashSet<>(Ranking.tokens(c.content()))).toList();
+    List<Integer> picked = new ArrayList<>();
+    Set<Integer> remaining = IntStream.range(0, all.size()).boxed().collect(Collectors.toCollection(LinkedHashSet::new));
+    while (picked.size() < k && !remaining.isEmpty()) {
+      int best = -1;
+      double bestValue = Double.NEGATIVE_INFINITY;
+      for (int i : remaining) {
+        double redundancy = 0;
+        for (int j : picked) redundancy = Math.max(redundancy, similarity(all, tokenSets, model, i, j));
+        double value = MMR_LAMBDA * scores[i] - (1 - MMR_LAMBDA) * redundancy;
+        if (value > bestValue) { bestValue = value; best = i; }
+      }
+      picked.add(best);
+      remaining.remove(best);
+    }
+    return picked;
+  }
+
+  private static double similarity(List<Chunk> all, List<Set<String>> tokenSets, String model, int a, int b) {
+    Chunk x = all.get(a), y = all.get(b);
+    if (x.embedding() != null && y.embedding() != null && Objects.equals(model, x.embeddingModel())
+        && Objects.equals(model, y.embeddingModel())) {
+      return Math.max(0, Ranking.cosine(x.embedding(), y.embedding()));
+    }
+    Set<String> ta = tokenSets.get(a), tb = tokenSets.get(b);
+    if (ta.isEmpty() || tb.isEmpty()) return 0;
+    long common = ta.stream().filter(tb::contains).count();
+    return (double) common / (ta.size() + tb.size() - common);
   }
 }

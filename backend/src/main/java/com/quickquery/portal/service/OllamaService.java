@@ -183,6 +183,43 @@ public class OllamaService {
     return streamStudentAnswer(question, subjectTitle, sources, history, null);
   }
 
+  private static final java.util.regex.Pattern FOLLOW_UP = java.util.regex.Pattern.compile(
+      "\\b(it|its|this|that|these|those|they|them|he|she|one|ones|above|previous|earlier|same|more|another|else|again|simpler|example)\\b",
+      java.util.regex.Pattern.CASE_INSENSITIVE);
+
+  /** True when a question probably cannot be searched on its own ("what about the second one?"). */
+  static boolean looksLikeFollowUp(String question, List<Turn> history) {
+    if (history == null || history.isEmpty() || question == null) return false;
+    int words = question.strip().split("\\s+").length;
+    return words <= 6 || (words <= 14 && FOLLOW_UP.matcher(question).find());
+  }
+
+  /**
+   * Rewrites a follow-up question into a standalone search query using the recent conversation,
+   * so retrieval finds the right course content. Returns the original question when it already
+   * stands alone or the model is unavailable.
+   */
+  public String standaloneQuery(String question, List<Turn> history) {
+    if (!looksLikeFollowUp(question, history)) return question;
+    StringBuilder convo = new StringBuilder();
+    List<Turn> recent = history.subList(Math.max(0, history.size() - 4), history.size());
+    for (Turn t : recent) {
+      convo.append("llm".equals(t.role()) ? "Assistant: " : "Student: ").append(abbreviate(t.content(), 500).strip()).append('\n');
+    }
+    String prompt = """
+        Rewrite the student's last message as one standalone search query that names the topic
+        explicitly, using the conversation for context. Reply with only the query, no quotes.
+
+        Conversation:
+        %sStudent's last message: %s
+
+        Standalone query:""".formatted(convo, question);
+    String rewritten = generateText(prompt, null);
+    if (rewritten == null) return question;
+    rewritten = rewritten.strip().replaceAll("^[\"'`]+|[\"'`]+$", "");
+    return rewritten.isBlank() || rewritten.length() > 300 ? question : rewritten + " " + question;
+  }
+
   static final String NO_SOURCES_ANSWER = "No approved course materials are available yet for this subject. " +
       "Please ask your teacher to upload and approve the syllabus content before using the AI assistant.";
   static final String MODEL_UNAVAILABLE_ANSWER =
