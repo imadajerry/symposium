@@ -341,7 +341,7 @@ public class PortalController {
           .toList();
       String answer = ollama.answerStudentQuestion(
           request.content(), subjectTitle,
-          retrieval.retrieve(conversation.subjectId(), request.content()),
+          retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)),
           history);
       repository.addMessage(conversationId, null, "llm", answer);
     }
@@ -371,7 +371,7 @@ public class PortalController {
             .map(m -> new OllamaService.Turn(m.senderType(), m.content()))
             .toList();
         String answer = ollama.streamStudentAnswer(request.content(), subjectTitle,
-            retrieval.retrieve(conversation.subjectId(), request.content()), history,
+            retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)), history,
             piece -> send(emitter, "token", Map.of("t", piece)));
         Message saved = repository.addMessage(conversationId, null, "llm", answer);
         send(emitter, "done", saved);
