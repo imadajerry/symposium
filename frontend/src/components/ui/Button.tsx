@@ -30,7 +30,7 @@ export const Button: React.FC<ButtonProps> = ({
     type={type}
     disabled={disabled || loading}
     className={classNames(
-      'inline-flex items-center justify-center rounded-lg font-medium transition-colors',
+      'inline-flex items-center justify-center rounded-ctl font-medium transition-colors',
       'disabled:opacity-60 disabled:cursor-not-allowed',
       variants[variant], sizes[size], className,
     )}

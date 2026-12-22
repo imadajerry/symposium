@@ -22,8 +22,8 @@ export function Tabs<T extends string>({ items, value, onChange, className }: Ta
             aria-selected={active}
             onClick={() => onChange(t.id)}
             className={classNames(
-              'inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              active ? 'bg-brand-50 text-brand-700' : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
+              'inline-flex items-center gap-2 whitespace-nowrap rounded-ctl px-3 py-2 text-sm font-medium transition-colors',
+              active ? "bg-brand-600 text-white shadow-sm" : 'text-ink-muted hover:bg-surface-muted hover:text-ink',
             )}
           >
             {t.icon}

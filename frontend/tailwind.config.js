@@ -8,7 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['var(--font-body)'],
+        display: ['var(--font-display)'],
       },
       colors: {
         canvas: withVar('canvas'),
@@ -22,11 +23,13 @@ export default {
           600: withVar('brand-600'),
           700: withVar('brand-700'),
         },
+        header: { DEFAULT: withVar('header'), ink: withVar('header-ink') },
+        accent: withVar('accent'),
         success: { DEFAULT: withVar('success'), soft: withVar('success-soft') },
         warning: { DEFAULT: withVar('warning'), soft: withVar('warning-soft') },
         danger: { DEFAULT: withVar('danger'), soft: withVar('danger-soft') },
       },
-      borderRadius: { card: '14px' },
+      borderRadius: { card: 'var(--radius-card)', ctl: 'var(--radius-ctl)' },
       boxShadow: {
         card: '0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06)',
         pop: '0 12px 32px rgb(15 23 42 / 0.14)',

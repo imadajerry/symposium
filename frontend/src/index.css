@@ -28,12 +28,55 @@
   --warning-soft: 254 243 199;
   --danger: 220 38 38;
   --danger-soft: 254 226 226;
+
+  --header: 255 255 255;
+  --header-ink: 20 24 41;
+  --accent: 245 158 11;
+  --radius-card: 14px;
+  --radius-ctl: 8px;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+}
+
+/* ---------------------------------------------------------------------------
+ * Themes. Set <html data-theme="..."> to switch. A theme is only a block of
+ * token overrides; no component knows which theme is active.
+ * ------------------------------------------------------------------------- */
+[data-theme='sunrise'] {
+  --canvas: 255 247 237; --surface: 255 255 255; --surface-muted: 255 237 213;
+  --line: 253 220 186; --line-strong: 245 190 130;
+  --ink: 67 20 7; --ink-muted: 124 62 30; --ink-subtle: 168 110 70;
+  --brand-50: 255 237 213; --brand-100: 254 215 170; --brand-500: 249 115 22; --brand-600: 234 88 12; --brand-700: 194 65 12;
+  --header: 255 255 255; --header-ink: 67 20 7; --accent: 13 148 136;
+  --radius-card: 24px; --radius-ctl: 14px;
+  --font-display: Georgia, 'Times New Roman', serif;
+}
+[data-theme='midnight'] {
+  --canvas: 9 13 24; --surface: 17 24 39; --surface-muted: 30 41 59;
+  --line: 40 52 74; --line-strong: 62 78 106;
+  --ink: 236 242 250; --ink-muted: 160 174 196; --ink-subtle: 112 127 152;
+  --brand-50: 6 78 59; --brand-100: 6 95 70; --brand-500: 52 211 153; --brand-600: 16 185 129; --brand-700: 52 211 153;
+  --success-soft: 6 78 59; --warning-soft: 69 49 8; --danger-soft: 76 20 20;
+  --success: 110 231 183; --warning: 252 211 77; --danger: 252 165 165;
+  --header: 9 13 24; --header-ink: 236 242 250; --accent: 250 204 21;
+  --radius-card: 6px; --radius-ctl: 6px;
+  --font-display: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+[data-theme='ocean'] {
+  --canvas: 240 249 250; --surface: 255 255 255; --surface-muted: 224 242 244;
+  --line: 190 224 228; --line-strong: 140 195 202;
+  --ink: 8 47 56; --ink-muted: 52 94 104; --ink-subtle: 100 140 148;
+  --brand-50: 204 251 241; --brand-100: 153 246 228; --brand-500: 20 184 166; --brand-600: 13 148 136; --brand-700: 15 118 110;
+  --header: 8 60 72; --header-ink: 240 253 250; --accent: 250 204 21;
+  --radius-card: 4px; --radius-ctl: 4px;
+  --font-display: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 }
 
 @layer base {
   body {
     @apply bg-canvas text-ink font-sans antialiased min-h-screen;
   }
+  h1, h2, h3 { @apply font-display; }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-500;
   }

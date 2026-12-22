@@ -15,7 +15,7 @@ export const Alert: React.FC<{ tone?: Tone; className?: string; children: React.
 }) => {
   const { box, Icon } = styles[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={classNames('flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm', box, className)}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={classNames('flex items-start gap-2 rounded-ctl border px-3 py-2.5 text-sm', box, className)}>
       <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
       <div>{children}</div>
     </div>

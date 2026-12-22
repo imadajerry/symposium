@@ -73,34 +73,39 @@ const CourseViewer: React.FC = () => {
 
       {activeCourse ? (
         <div className="w-full max-w-4xl space-y-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-ink">{activeCourse.title}</h1>
-              <p className="text-ink-muted mt-1.5">{activeCourse.description}</p>
-            </div>
-            {canManageCourses && (
-              <div className="flex items-center gap-2 shrink-0">
-                <Button variant="secondary" size="sm" icon={<Users className="w-4 h-4" />} onClick={() => setShowEnrollmentModal(true)}>
-                  Manage enrollment
-                </Button>
-                {confirmDelete ? (
-                  <div className="flex items-center gap-2 bg-danger-soft border border-danger/20 rounded-lg px-3 py-1">
-                    <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
-                    <span className="text-xs text-danger font-medium">Delete this course?</span>
-                    <Button variant="danger" size="sm" loading={isDeleting} onClick={handleDeleteCourse}>
-                      {isDeleting ? 'Deleting…' : 'Yes, delete'}
-                    </Button>
-                    <Button variant="ghost" size="sm" disabled={isDeleting} onClick={() => setConfirmDelete(false)}>
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
-                  <Button variant="ghost" size="sm" aria-label="Delete this course" title="Delete this course" onClick={() => setConfirmDelete(true)}>
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
+          <div className="relative overflow-hidden rounded-card bg-brand-600 text-white p-6 md:p-8 shadow-card">
+            <div aria-hidden className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-accent/30" />
+            <div aria-hidden className="absolute right-24 -bottom-16 w-40 h-40 rounded-full bg-white/10" />
+            <div className="relative flex items-start justify-between gap-4 flex-wrap">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs uppercase tracking-widest text-white/70 mb-2">Subject</p>
+                <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{activeCourse.title}</h1>
+                <p className="text-white/85 mt-2 max-w-xl">{activeCourse.description}</p>
               </div>
-            )}
+              {canManageCourses && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="secondary" size="sm" icon={<Users className="w-4 h-4" />} onClick={() => setShowEnrollmentModal(true)}>
+                    Manage enrollment
+                  </Button>
+                  {confirmDelete ? (
+                    <div className="flex items-center gap-2 bg-danger-soft border border-danger/20 rounded-ctl px-3 py-1">
+                      <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
+                      <span className="text-xs text-danger font-medium">Delete this course?</span>
+                      <Button variant="danger" size="sm" loading={isDeleting} onClick={handleDeleteCourse}>
+                        {isDeleting ? 'Deleting…' : 'Yes, delete'}
+                      </Button>
+                      <Button variant="secondary" size="sm" disabled={isDeleting} onClick={() => setConfirmDelete(false)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="secondary" size="sm" aria-label="Delete this course" title="Delete this course" onClick={() => setConfirmDelete(true)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <Card padded={false}>
@@ -111,7 +116,7 @@ const CourseViewer: React.FC = () => {
               ) : (
                 <ul className="space-y-2">
                   {syllabi.map((syllabus) => (
-                    <li key={syllabus.id} className="flex flex-col gap-2 rounded-lg border border-line px-4 py-3 text-sm">
+                    <li key={syllabus.id} className="flex flex-col gap-2 rounded-ctl border border-line px-4 py-3 text-sm">
                       <div className="flex justify-between items-center gap-3">
                         <span className="font-medium text-ink truncate">{syllabus.fileName}</span>
                         {syllabus.status === 'processing' ? (
@@ -159,7 +164,7 @@ const CourseViewer: React.FC = () => {
               ) : (
                 <div className="space-y-4">
                   {generatedContent.map((content) => (
-                    <div key={content.id} className="rounded-lg border border-line p-4 text-sm space-y-3">
+                    <div key={content.id} className="rounded-ctl border border-line p-4 text-sm space-y-3">
                       <div className="flex justify-between items-center gap-3">
                         <Badge tone={statusTone(content.status)} className="capitalize">
                           {content.status.replaceAll('_', ' ')}
@@ -183,7 +188,7 @@ const CourseViewer: React.FC = () => {
               <CardHeader title="Materials" />
               <ul className="p-5 space-y-2">
                 {materials.map((material) => (
-                  <li key={material.id} className="rounded-lg bg-surface-muted px-3 py-2 text-sm">{material.title}</li>
+                  <li key={material.id} className="rounded-ctl bg-surface-muted px-3 py-2 text-sm">{material.title}</li>
                 ))}
               </ul>
             </Card>

@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import classNames from 'classnames';
 
 const control =
-  'w-full bg-surface border border-line-strong rounded-lg px-3 text-sm text-ink placeholder:text-ink-subtle ' +
+  'w-full bg-surface border border-line-strong rounded-ctl px-3 text-sm text-ink placeholder:text-ink-subtle ' +
   'outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-surface-muted';
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
