@@ -595,8 +595,15 @@ public class OllamaService {
           if (!model.equals(models.get(0))) log.info("Gemini fallback model {} answered", model);
           return response;
         } catch (Exception e) {
+          if (!isOverload(e)) {
+            if (last == null) throw e;
+            // The fallback model itself failed (e.g. unknown model name): say so loudly, but keep
+            // reporting the original overload so the user sees "busy" rather than a confusing 404.
+            log.error("Gemini fallback model '{}' failed with a non-overload error, so it was not used. "
+                + "Check GEMINI_FALLBACK_MODEL is a valid model name: {}", model, abbreviate(e.getMessage(), 200));
+            throw last;
+          }
           last = e;
-          if (!isOverload(e)) throw e;
           log.warn("Gemini model {} overloaded (attempt {}): {}", model, attempt + 1, abbreviate(e.getMessage(), 120));
           if (attempt < retryDelaysMs.length) Thread.sleep(retryDelaysMs[attempt]);
         }

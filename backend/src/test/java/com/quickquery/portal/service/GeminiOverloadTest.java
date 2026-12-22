@@ -83,6 +83,27 @@ class GeminiOverloadTest {
   }
 
   @Test
+  void rejectedFallbackModelStillReportsBusy() throws Exception {
+    // primary overloaded (503), fallback rejected with 404: user still sees the busy message.
+    List<String> hits = new CopyOnWriteArrayList<>();
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/", ex -> {
+      ex.getRequestBody().readAllBytes();
+      String path = ex.getRequestURI().getPath();
+      String model = path.substring(path.indexOf("models/") + 7, path.indexOf(':'));
+      hits.add(model);
+      byte[] body = "{\"error\":{}}".getBytes();
+      ex.sendResponseHeaders(model.equals("primary") ? 503 : 404, body.length);
+      ex.getResponseBody().write(body);
+      ex.close();
+    });
+    server.start();
+    var r = run(new Fake(server, hits), "nope");
+    assertEquals(OllamaService.BUSY_MESSAGE, r.error());
+    assertEquals(List.of("primary", "primary", "primary", "nope"), hits);
+  }
+
+  @Test
   void otherErrorsAreNotRetried() throws Exception {
     Fake f = fake(List.of("primary"), 400);
     var r = run(f, "lite");
