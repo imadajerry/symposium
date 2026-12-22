@@ -42,11 +42,16 @@ public class OllamaService {
   private final QuickQueryProperties properties;
 
   public OllamaService(QuickQueryProperties properties) {
+    this(properties, 240_000);
+  }
+
+  /** Package-private so tests can use a short read timeout. */
+  OllamaService(QuickQueryProperties properties, int readTimeoutMs) {
     this.properties = properties;
     // 120 s read timeout — local LLM generation can be slow but shouldn't hang forever
     var factory = new SimpleClientHttpRequestFactory();
     factory.setConnectTimeout(10_000);
-    factory.setReadTimeout(240_000);  // 4 min — 4096-token output needs more time
+    factory.setReadTimeout(readTimeoutMs);  // default 4 min; applies per read, so streaming keeps it alive — 4096-token output needs more time
     this.restClient = RestClient.builder()
         .baseUrl(properties.ollamaUrl())
         .requestFactory(factory)
@@ -458,13 +463,13 @@ public class OllamaService {
                 Map.of("inline_data", Map.of("mime_type", mimeType, "data", base64)),
                 Map.of("text", prompt)))),
             "generationConfig", Map.of("temperature", 0.0, "maxOutputTokens", GEMINI_MAX_OUTPUT_TOKENS));
-        String body = geminiRestClient.post()
+        String body = bodyText(geminiRestClient.post()
             .uri("/v1beta/models/" + geminiModel() + ":generateContent")
             .header("x-goog-api-key", properties.geminiApiKey())
             .contentType(MediaType.APPLICATION_JSON)
             .body(request)
             .retrieve()
-            .body(String.class);
+            .body(byte[].class));
         JsonNode candidates = body == null ? null : MAPPER.readTree(body).path("candidates");
         if (candidates != null && candidates.isArray() && !candidates.isEmpty()) {
           String text = geminiText(candidates.get(0)).strip();
@@ -548,21 +553,66 @@ public class OllamaService {
         : DEFAULT_GEMINI_MODEL;
   }
 
-  /** Calls Gemini generateContent and returns the parsed response envelope. */
+  /** Decodes a response body as UTF-8 regardless of the Content-Type the server sent. */
+  private static String bodyText(byte[] bytes) {
+    return bytes == null ? null : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+  }
+
+  /**
+   * Calls Gemini and returns a response envelope shaped like generateContent's. It uses the
+   * streaming endpoint and reassembles the chunks, so a long generation keeps the connection
+   * busy instead of sitting idle (idle connections get dropped or time out on hosted platforms).
+   */
   private JsonNode callGemini(String prompt, Map<String, Object> generationConfig) throws Exception {
     Map<String, Object> request = Map.of(
         "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
         "generationConfig", generationConfig
     );
-    String responseBody = geminiRestClient.post()
-        .uri("/v1beta/models/" + geminiModel() + ":generateContent")
+    StringBuilder text = new StringBuilder();
+    String[] finish = {""};
+    String[] blocked = {""};
+    boolean[] sawCandidate = {false};
+    geminiRestClient.post()
+        .uri("/v1beta/models/" + geminiModel() + ":streamGenerateContent?alt=sse")
         .header("x-goog-api-key", properties.geminiApiKey())
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
-        .retrieve()
-        .body(String.class);
-    if (responseBody == null || responseBody.isBlank()) return MAPPER.createObjectNode();
-    return MAPPER.readTree(responseBody);
+        .exchange((req, res) -> {
+          if (res.getStatusCode().isError()) {
+            String err = new String(res.getBody().readNBytes(2_000), java.nio.charset.StandardCharsets.UTF_8);
+            throw new IllegalStateException("Gemini HTTP " + res.getStatusCode().value() + ": " + abbreviate(err, 300));
+          }
+          readLines(res.getBody(), line -> {
+            if (!line.startsWith("data:")) return;
+            JsonNode node = MAPPER.readTree(line.substring(5).strip());
+            String block = node.path("promptFeedback").path("blockReason").asText("");
+            if (!block.isBlank()) blocked[0] = block;
+            JsonNode candidates = node.path("candidates");
+            if (candidates.isArray() && !candidates.isEmpty()) {
+              sawCandidate[0] = true;
+              text.append(geminiText(candidates.get(0)));
+              String reason = candidates.get(0).path("finishReason").asText("");
+              if (!reason.isBlank()) finish[0] = reason;
+            }
+          });
+          return null;
+        });
+    var root = MAPPER.createObjectNode();
+    if (!blocked[0].isBlank()) root.putObject("promptFeedback").put("blockReason", blocked[0]);
+    if (sawCandidate[0]) {
+      var candidate = root.putArray("candidates").addObject();
+      candidate.putObject("content").putArray("parts").addObject().put("text", text.toString());
+      candidate.put("finishReason", finish[0]);
+    }
+    return root;
+  }
+
+  /** Message with the root cause appended, so failures like timeouts are identifiable. */
+  static String describe(Throwable e) {
+    Throwable root = e;
+    while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+    String msg = e.getClass().getSimpleName() + ": " + e.getMessage();
+    return root == e ? msg : msg + " [cause: " + root.getClass().getSimpleName() + ": " + root.getMessage() + "]";
   }
 
   /** Concatenates all text parts of the first candidate (Gemini can split output across parts). */
@@ -602,7 +652,7 @@ public class OllamaService {
       log.info("Extracted JSON via Gemini model {}", geminiModel());
       return LlmJson.ok(raw, json);
     } catch (Exception e) {
-      return LlmJson.fail(null, "Gemini request failed (model " + geminiModel() + "): " + abbreviate(e.getMessage(), 300));
+      return LlmJson.fail(null, "Gemini request failed (model " + geminiModel() + "): " + abbreviate(describe(e), 400));
     }
   }
 
@@ -635,12 +685,12 @@ public class OllamaService {
       request.put("format", "json");
       request.put("options", options);
 
-      String responseBody = restClient.post()
+      String responseBody = bodyText(restClient.post()
           .uri("/api/generate")
           .contentType(MediaType.APPLICATION_JSON)
           .body(request)
           .retrieve()
-          .body(String.class);
+          .body(byte[].class));
 
       if (responseBody == null || responseBody.isBlank()) {
         return LlmJson.fail(null, "Ollama returned an empty response");
@@ -658,7 +708,7 @@ public class OllamaService {
       if (json == null) return LlmJson.fail(raw, "Ollama output was not valid JSON");
       return LlmJson.ok(raw, json);
     } catch (Exception e) {
-      return LlmJson.fail(null, "Ollama request failed: " + abbreviate(e.getMessage(), 300));
+      return LlmJson.fail(null, "Ollama request failed: " + abbreviate(describe(e), 400));
     }
   }
 
