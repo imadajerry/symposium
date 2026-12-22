@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestClient;
 
 @Service
@@ -41,6 +42,7 @@ public class OllamaService {
   private final RestClient geminiRestClient;
   private final QuickQueryProperties properties;
 
+  @Autowired
   public OllamaService(QuickQueryProperties properties) {
     this(properties, 240_000);
   }
