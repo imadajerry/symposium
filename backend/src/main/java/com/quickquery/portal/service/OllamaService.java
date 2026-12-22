@@ -41,6 +41,7 @@ public class OllamaService {
   private final RestClient geminiRestClient;
   private final QuickQueryProperties properties;
 
+  @org.springframework.beans.factory.annotation.Autowired
   public OllamaService(QuickQueryProperties properties) {
     this(properties, 240_000);
   }
