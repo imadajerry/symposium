@@ -1,7 +1,11 @@
 package com.quickquery.portal.web;
 
+import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
+import com.quickquery.portal.service.ContentReview;
 import com.quickquery.portal.data.QuizRepository;
+import com.quickquery.portal.service.EmbeddingService;
+import com.quickquery.portal.service.QuestionClusterer;
 import com.quickquery.portal.service.QuizService;
 import com.quickquery.portal.model.ApiDtos.*;
 import com.quickquery.portal.model.ApiUser;
@@ -43,11 +47,15 @@ public class PortalController {
   private final OllamaService ollama;
   private final ContentGenerationService contentGeneration;
   private final RetrievalService retrieval;
+  private final EmbeddingService embeddings;
   private final QuizService quizService;
   private final QuizRepository quizRepository;
+  private final GenerationJobRepository jobs;
 
   public PortalController(PortalRepository repository, FileStorageService fileStorage, OllamaService ollama, ContentGenerationService contentGeneration, RetrievalService retrieval,
-      QuizService quizService, QuizRepository quizRepository) {
+      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings) {
+    this.embeddings = embeddings;
+    this.jobs = jobs;
     this.quizService = quizService;
     this.quizRepository = quizRepository;
     this.repository = repository;
@@ -157,8 +165,8 @@ public class PortalController {
     } else {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Syllabus file or text content is required");
     }
-    // Fire LLM generation asynchronously — the request returns immediately
-    contentGeneration.generateContentAsync(syllabus.id(), subjectId, repository.findSyllabusText(syllabus.id()).orElse(""));
+    // Queue LLM generation as a background job; the request returns immediately
+    contentGeneration.enqueue(syllabus.id(), subjectId);
     return syllabus;
   }
 
@@ -195,7 +203,7 @@ public class PortalController {
     requireSubjectAccess(user, subjectId);
     boolean canManage = repository.canManageSubject(user, subjectId);
     return repository.listGeneratedContent(subjectId).stream()
-        .filter(content -> canManage || "approved".equals(content.status()))
+        .filter(content -> ContentReview.isVisible(content.status(), canManage))
         .toList();
   }
 
@@ -204,6 +212,9 @@ public class PortalController {
     UUID contentSubjectId = repository.findGeneratedContentSubjectId(contentId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Generated content not found"));
     requireSubjectManager(user, contentSubjectId);
+    if (request.status() != null && !ContentReview.isTeacherSettable(request.status())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be ready_for_review, approved or rejected");
+    }
     GeneratedContent updated = repository.updateGeneratedContent(contentId, request.status(), request.contentJson());
     // Improvement 1: when approved, populate canonical syllabus_topics from content_json
     if ("approved".equals(updated.status())) {
@@ -212,6 +223,13 @@ public class PortalController {
     }
     retrieval.reindexSubjectAsync(updated.subjectId());  // keep the AI assistant's index in sync
     return updated;
+  }
+
+  /** Progress of background generation jobs for a subject (teachers only). */
+  @GetMapping("/subjects/{subjectId}/generation-jobs")
+  public List<GenerationJobRepository.Job> generationJobs(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectManager(user, subjectId);
+    return jobs.listForSubject(subjectId);
   }
 
   /** Improvement 4: nested regenerate route scoped to subject (flat route still works). */
@@ -223,7 +241,7 @@ public class PortalController {
     repository.findSyllabusSubjectId(syllabusId)
         .filter(sid -> sid.equals(subjectId))
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found in this subject"));
-    contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
+    contentGeneration.enqueue(syllabusId, subjectId);
   }
 
   @PostMapping("/syllabi/{syllabusId}/regenerate")
@@ -232,7 +250,7 @@ public class PortalController {
     UUID subjectId = repository.findSyllabusSubjectId(syllabusId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found"));
     requireSubjectManager(user, subjectId);
-    contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
+    contentGeneration.enqueue(syllabusId, subjectId);
   }
 
   // Improvement 1 & 2: syllabus topics
@@ -259,6 +277,27 @@ public class PortalController {
   public List<Question> questions(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
     requireSubjectAccess(user, subjectId);
     return repository.listQuestions(subjectId);
+  }
+
+  /** Teachers: groups of similar student questions in this subject, so repeated questions can be answered once. */
+  @GetMapping("/subjects/{subjectId}/questions/clusters")
+  public List<Map<String, Object>> questionClusters(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectManager(user, subjectId);
+    List<Question> all = repository.listQuestions(subjectId);
+    List<Question> recent = all.size() > 200 ? all.subList(0, 200) : all;
+    List<float[]> vectors = recent.isEmpty() ? List.of() : embeddings.embedDocuments(recent.stream().map(Question::content).toList());
+    List<QuestionClusterer.Item> items = new java.util.ArrayList<>();
+    for (int i = 0; i < recent.size(); i++) {
+      Question q = recent.get(i);
+      items.add(new QuestionClusterer.Item(q.id(), q.content(), q.upvotes(), q.isAnswered(), vectors == null ? null : vectors.get(i)));
+    }
+    Map<UUID, Question> byId = recent.stream().collect(java.util.stream.Collectors.toMap(Question::id, q -> q));
+    return QuestionClusterer.cluster(items).stream().map(c -> Map.<String, Object>of(
+        "representative", c.representative(),
+        "size", c.size(),
+        "unanswered", c.unanswered(),
+        "upvotes", c.upvotes(),
+        "questions", c.questionIds().stream().map(id -> Map.of("id", id, "content", byId.get(id).content(), "answered", byId.get(id).isAnswered())).toList())).toList();
   }
 
   @PostMapping("/subjects/{subjectId}/questions")
@@ -444,6 +483,14 @@ public class PortalController {
       @RequestBody CreateQuizRequest request) {
     requireSubjectAccess(user, subjectId);
     return quizService.create(subjectId, user.id(), request.topic(), request.topicId(), request.count());
+  }
+
+  /** The student's weakest topics, for "practise what I'm weakest on". */
+  @GetMapping("/subjects/{subjectId}/quizzes/recommendations")
+  public List<com.quickquery.portal.service.QuizAdvisor.Recommendation> quizRecommendations(
+      @AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectAccess(user, subjectId);
+    return quizService.recommend(subjectId, user.id());
   }
 
   @PostMapping("/quizzes/{quizId}/attempts")

@@ -44,7 +44,19 @@ public class QuizService {
 
   public QuizView create(UUID subjectId, UUID userId, String topic, UUID topicId, Integer count) {
     String cleanTopic = topic == null ? "" : topic.strip();
-    if (cleanTopic.isEmpty() || cleanTopic.length() > 300) {
+    String difficulty = null;
+    if (cleanTopic.isEmpty()) {
+      // "Quiz me on my weakest topic": choose from the student's own check-ins.
+      List<QuizAdvisor.Recommendation> recs = recommend(subjectId, userId);
+      if (recs.isEmpty()) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+            "Rate a few topics first so we know where you need practice, or choose a topic yourself.");
+      }
+      cleanTopic = recs.get(0).topic();
+      topicId = recs.get(0).topicId();
+      difficulty = recs.get(0).difficulty();
+    }
+    if (cleanTopic.length() > 300) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a topic for the quiz");
     }
     if (topicId != null && !quizzes.topicInSubject(topicId, subjectId)) {
@@ -57,7 +69,12 @@ public class QuizService {
           "There is no approved course content for this subject yet, so a quiz can't be made.");
     }
     String subjectTitle = repository.findSubject(subjectId).map(s -> s.title()).orElse(null);
-    JsonNode raw = llm.generateQuiz(subjectTitle, cleanTopic, sources, n);
+    if (difficulty == null) {
+      for (QuizAdvisor.Recommendation r : QuizAdvisor.recommend(quizzes.checkins(subjectId, userId), Integer.MAX_VALUE)) {
+        if (r.topic().equalsIgnoreCase(cleanTopic)) { difficulty = r.difficulty(); break; }
+      }
+    }
+    JsonNode raw = llm.generateQuiz(subjectTitle, cleanTopic, sources, n, difficulty, missedQuestions(subjectId, userId, cleanTopic));
     List<QuizQuestion> questions = sanitize(raw, n);
     if (questions.isEmpty()) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -65,6 +82,31 @@ public class QuizService {
     }
     UUID id = quizzes.create(subjectId, userId, cleanTopic, topicId, MAPPER.writeValueAsString(questions));
     return new QuizView(id, cleanTopic, questions.stream().map(q -> new PublicQuestion(q.question(), q.options())).toList());
+  }
+
+  /** Topics this student should practise next, weakest first. */
+  public List<QuizAdvisor.Recommendation> recommend(UUID subjectId, UUID userId) {
+    return QuizAdvisor.recommend(quizzes.checkins(subjectId, userId), 3);
+  }
+
+  /** Stems of questions the student got wrong in recent quizzes on this topic (so new quizzes revisit those ideas). */
+  List<String> missedQuestions(UUID subjectId, UUID userId, String topic) {
+    List<String> missed = new ArrayList<>();
+    for (QuizRepository.PastAttempt past : quizzes.recentAttempts(subjectId, userId, topic, 3)) {
+      try {
+        JsonNode questions = MAPPER.readTree(past.questionsJson());
+        JsonNode answers = MAPPER.readTree(past.answersJson());
+        for (int i = 0; i < questions.size(); i++) {
+          JsonNode chosen = answers.get(i);
+          if (chosen == null || chosen.isNull() || chosen.asInt(-1) != questions.get(i).path("answerIndex").asInt(-2)) {
+            missed.add(questions.get(i).path("question").asText(""));
+          }
+        }
+      } catch (Exception ignored) {
+        // an unreadable old attempt just doesn't contribute
+      }
+    }
+    return missed.stream().filter(q -> !q.isBlank()).distinct().limit(5).toList();
   }
 
   /** Grades a quiz once, records the score as an understanding check-in, and reveals the answers. */

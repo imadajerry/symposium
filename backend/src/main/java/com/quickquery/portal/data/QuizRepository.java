@@ -57,4 +57,28 @@ public class QuizRepository {
         Boolean.class, topicId, subjectId);
     return Boolean.TRUE.equals(exists);
   }
+
+  /** A student's understanding check-ins for a subject, as scores 1 (lost) to 5 (mastered). */
+  public java.util.List<com.quickquery.portal.service.QuizAdvisor.Checkin> checkins(UUID subjectId, UUID userId) {
+    return jdbc.query("""
+        select topic, topic_id, created_at,
+               case level when 'lost' then 1 when 'basic' then 2 when 'okay' then 3 when 'confident' then 4 else 5 end as score
+        from understanding_entries where subject_id = ? and student_id = ?
+        """, (rs, n) -> new com.quickquery.portal.service.QuizAdvisor.Checkin(
+            rs.getString("topic"), rs.getObject("topic_id", UUID.class), rs.getInt("score"),
+            rs.getTimestamp("created_at").toInstant()), subjectId, userId);
+  }
+
+  /** Questions and chosen answers from the student's most recent graded quizzes on a topic. */
+  public record PastAttempt(String questionsJson, String answersJson) {}
+
+  public java.util.List<PastAttempt> recentAttempts(UUID subjectId, UUID userId, String topic, int limit) {
+    return jdbc.query("""
+        select q.questions_json::text as questions_json, a.answers_json::text as answers_json
+        from quiz_attempts a join practice_quizzes q on q.id = a.quiz_id
+        where q.subject_id = ? and a.user_id = ? and lower(q.topic) = lower(?)
+        order by a.created_at desc limit ?
+        """, (rs, n) -> new PastAttempt(rs.getString("questions_json"), rs.getString("answers_json")),
+        subjectId, userId, topic, limit);
+  }
 }

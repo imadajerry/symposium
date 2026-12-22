@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
-import { AlertTriangle, BookOpen, Check, FileText, Loader, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, FileText, Loader, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
@@ -15,12 +15,25 @@ const CourseViewer: React.FC = () => {
     syllabi,
     materials,
     approveGeneratedContent,
+    rejectGeneratedContent,
     removeCourse,
+    regenerateSyllabus,
   } = useData();
   const activeCourse = courses.find((c) => c.id === activeCourseId);
   const [showEnrollmentModal, setShowEnrollmentModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [retrying, setRetrying] = useState<string | null>(null);
+
+  const handleRetry = async (syllabusId: string) => {
+    if (!activeCourse) return;
+    setRetrying(syllabusId);
+    try {
+      await regenerateSyllabus(activeCourse.id, syllabusId);
+    } finally {
+      setRetrying(null);
+    }
+  };
 
   const handleDeleteCourse = async () => {
     if (!activeCourse) return;
@@ -141,6 +154,17 @@ const CourseViewer: React.FC = () => {
                           {syllabus.errorMessage}
                         </p>
                       )}
+                      {syllabus.status === 'failed' && canManageCourses && (
+                        <button
+                          type="button"
+                          onClick={() => handleRetry(syllabus.id)}
+                          disabled={retrying === syllabus.id}
+                          className="self-start inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                        >
+                          <RefreshCw className={classNames('w-3.5 h-3.5', retrying === syllabus.id && 'animate-spin')} />
+                          Retry generation
+                        </button>
+                      )}
                       {syllabus.charCount !== undefined && syllabus.charCount > 0 && (
                         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-0.5">
                           <span>Length: <strong className="text-gray-700">{syllabus.charCount.toLocaleString()}</strong> characters</span>
@@ -168,19 +192,30 @@ const CourseViewer: React.FC = () => {
                               ? 'bg-emerald-100 text-emerald-700'
                               : content.status === 'ready_for_review'
                               ? 'bg-amber-100 text-amber-700'
+                              : content.status === 'rejected'
+                              ? 'bg-red-100 text-red-700'
                               : 'bg-gray-100 text-gray-600'
                           )}
                         >
                           {content.status.replaceAll('_', ' ')}
                         </span>
                         {content.status === 'ready_for_review' && canManageCourses && (
-                          <button
-                            onClick={() => approveGeneratedContent(content.id)}
-                            className="text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-green-100 transition-colors"
-                          >
-                            <Check className="w-3 h-3" />
-                            Approve & Publish
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => rejectGeneratedContent(content.id)}
+                              className="text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-red-100 transition-colors"
+                            >
+                              <X className="w-3 h-3" />
+                              Reject
+                            </button>
+                            <button
+                              onClick={() => approveGeneratedContent(content.id)}
+                              className="text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-green-100 transition-colors"
+                            >
+                              <Check className="w-3 h-3" />
+                              Approve & Publish
+                            </button>
+                          </div>
                         )}
                       </div>
                       <GeneratedContentViewer contentJson={content.contentJson} />
