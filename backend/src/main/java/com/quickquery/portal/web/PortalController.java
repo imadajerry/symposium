@@ -223,6 +223,7 @@ public class PortalController {
     repository.findSyllabusSubjectId(syllabusId)
         .filter(sid -> sid.equals(subjectId))
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found in this subject"));
+    repository.updateSyllabusStatus(syllabusId, "processing", null);
     contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
   }
 
@@ -232,6 +233,7 @@ public class PortalController {
     UUID subjectId = repository.findSyllabusSubjectId(syllabusId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found"));
     requireSubjectManager(user, subjectId);
+    repository.updateSyllabusStatus(syllabusId, "processing", null);
     contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
   }
 
