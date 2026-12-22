@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
   private static JwtService service(String secret, long ttl) {
-    return new JwtService(new QuickQueryProperties(secret, ttl, "uploads", "", "m", "u", "m", "e", "e", "*", "development", "", true, 10, 20, null, null));
+    return new JwtService(new QuickQueryProperties(secret, ttl, "uploads", "", "m", "u", "m", "e", "e", "*", "development", "", true, 10, 20, null, null, null));
   }
 
   private static final String SECRET = "unit-test-secret-that-is-at-least-32-chars";
