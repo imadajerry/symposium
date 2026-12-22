@@ -4,7 +4,7 @@ import { LogIn, UserPlus, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import classNames from 'classnames';
 
 const LoginPage: React.FC = () => {
-  const { login, register, isLoading } = useAuth();
+  const { login, register, isSubmitting } = useAuth();
   const [isLoginMode, setIsLoginMode] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -21,9 +21,9 @@ const LoginPage: React.FC = () => {
     setError('');
 
     if (isLoginMode) {
-      const success = await login(formData.email, formData.password);
-      if (!success) {
-        setError('Invalid email or password');
+      const failure = await login(formData.email, formData.password);
+      if (failure) {
+        setError(failure);
       }
     } else {
       if (formData.password !== formData.confirmPassword) {
@@ -34,9 +34,9 @@ const LoginPage: React.FC = () => {
         setError('Password must be at least 6 characters');
         return;
       }
-      const success = await register(formData.name, formData.email, formData.password);
-      if (!success) {
-        setError('Email already registered');
+      const failure = await register(formData.name, formData.email, formData.password);
+      if (failure) {
+        setError(failure);
       }
     }
   };
@@ -152,13 +152,13 @@ const LoginPage: React.FC = () => {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isSubmitting}
               className={classNames(
                 'btn-primary w-full flex items-center justify-center gap-2',
-                isLoading && 'opacity-70 cursor-not-allowed'
+                isSubmitting && 'opacity-70 cursor-not-allowed'
               )}
             >
-              {isLoading ? (
+              {isSubmitting ? (
                 <span className="animate-spin">⏳</span>
               ) : isLoginMode ? (
                 <>
