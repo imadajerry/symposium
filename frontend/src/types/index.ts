@@ -93,7 +93,7 @@ export interface GeneratedContent {
   id: string;
   subjectId: string;
   syllabusId?: string;
-  status: 'processing' | 'ready_for_review' | 'approved' | 'failed';
+  status: 'processing' | 'ready_for_review' | 'approved' | 'rejected' | 'failed';
   contentJson: string;
   errorMessage?: string;
   createdAt: Date | string;
@@ -248,6 +248,7 @@ export interface DataContextType {
   addReply: (questionId: string, content: string) => Promise<void>;
   generatedContent: GeneratedContent[];
   approveGeneratedContent: (contentId: string) => Promise<void>;
+  rejectGeneratedContent: (contentId: string) => Promise<void>;
   syllabi: Syllabus[];
   materials: Material[];
   conversations: Conversation[];

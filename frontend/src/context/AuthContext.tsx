@@ -7,15 +7,23 @@ import { logger } from '../utils/config';
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
+  /** True only while restoring a saved session on startup. */
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, role?: Role) => Promise<boolean>;
+  /** True while a login or registration request is in flight. */
+  isSubmitting: boolean;
+  /** Resolves to null on success, or a readable error message. */
+  login: (email: string, password: string) => Promise<string | null>;
+  register: (name: string, email: string, password: string, role?: Role) => Promise<string | null>;
   logout: () => void;
   // Permissions
   canManageCourses: boolean;
   canAskQuestions: boolean;
   canAnswerQuestions: boolean;
 }
+
+/** A readable message from a failed request, or the fallback. */
+const errorText = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -26,6 +34,7 @@ interface AuthProviderProps {
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -50,17 +59,19 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     restoreSession();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    setIsLoading(true);
+  const login = async (email: string, password: string): Promise<string | null> => {
+    // Use isSubmitting, not isLoading: isLoading swaps the whole page for a spinner,
+    // which would unmount the login form and discard its error message.
+    setIsSubmitting(true);
     try {
       const response = await api.login(email, password);
       setUser(response.user);
-      setIsLoading(false);
-      return true;
+      return null;
     } catch (error) {
       logger.warn('Login failed', error);
-      setIsLoading(false);
-      return false;
+      return errorText(error, 'Invalid email or password');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -69,17 +80,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     email: string,
     password: string,
     role: Role = 'student'
-  ): Promise<boolean> => {
-    setIsLoading(true);
+  ): Promise<string | null> => {
+    setIsSubmitting(true);
     try {
       const response = await api.register(name, email, password, role);
       setUser(response.user);
-      setIsLoading(false);
-      return true;
+      return null;
     } catch (error) {
       logger.warn('Registration failed', error);
-      setIsLoading(false);
-      return false;
+      return errorText(error, 'Could not create the account');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -93,6 +104,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     user,
     isAuthenticated: !!user,
     isLoading,
+    isSubmitting,
     login,
     register,
     logout,

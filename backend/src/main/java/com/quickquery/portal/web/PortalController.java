@@ -1,6 +1,8 @@
 package com.quickquery.portal.web;
 
+import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
+import com.quickquery.portal.service.ContentReview;
 import com.quickquery.portal.data.QuizRepository;
 import com.quickquery.portal.service.EmbeddingService;
 import com.quickquery.portal.service.QuestionClusterer;
@@ -48,10 +50,12 @@ public class PortalController {
   private final EmbeddingService embeddings;
   private final QuizService quizService;
   private final QuizRepository quizRepository;
+  private final GenerationJobRepository jobs;
 
   public PortalController(PortalRepository repository, FileStorageService fileStorage, OllamaService ollama, ContentGenerationService contentGeneration, RetrievalService retrieval,
-      QuizService quizService, QuizRepository quizRepository, EmbeddingService embeddings) {
+      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings) {
     this.embeddings = embeddings;
+    this.jobs = jobs;
     this.quizService = quizService;
     this.quizRepository = quizRepository;
     this.repository = repository;
@@ -161,8 +165,8 @@ public class PortalController {
     } else {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Syllabus file or text content is required");
     }
-    // Fire LLM generation asynchronously — the request returns immediately
-    contentGeneration.generateContentAsync(syllabus.id(), subjectId, repository.findSyllabusText(syllabus.id()).orElse(""));
+    // Queue LLM generation as a background job; the request returns immediately
+    contentGeneration.enqueue(syllabus.id(), subjectId);
     return syllabus;
   }
 
@@ -199,7 +203,7 @@ public class PortalController {
     requireSubjectAccess(user, subjectId);
     boolean canManage = repository.canManageSubject(user, subjectId);
     return repository.listGeneratedContent(subjectId).stream()
-        .filter(content -> canManage || "approved".equals(content.status()))
+        .filter(content -> ContentReview.isVisible(content.status(), canManage))
         .toList();
   }
 
@@ -208,6 +212,9 @@ public class PortalController {
     UUID contentSubjectId = repository.findGeneratedContentSubjectId(contentId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Generated content not found"));
     requireSubjectManager(user, contentSubjectId);
+    if (request.status() != null && !ContentReview.isTeacherSettable(request.status())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be ready_for_review, approved or rejected");
+    }
     GeneratedContent updated = repository.updateGeneratedContent(contentId, request.status(), request.contentJson());
     // Improvement 1: when approved, populate canonical syllabus_topics from content_json
     if ("approved".equals(updated.status())) {
@@ -216,6 +223,13 @@ public class PortalController {
     }
     retrieval.reindexSubjectAsync(updated.subjectId());  // keep the AI assistant's index in sync
     return updated;
+  }
+
+  /** Progress of background generation jobs for a subject (teachers only). */
+  @GetMapping("/subjects/{subjectId}/generation-jobs")
+  public List<GenerationJobRepository.Job> generationJobs(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
+    requireSubjectManager(user, subjectId);
+    return jobs.listForSubject(subjectId);
   }
 
   /** Improvement 4: nested regenerate route scoped to subject (flat route still works). */
@@ -227,7 +241,7 @@ public class PortalController {
     repository.findSyllabusSubjectId(syllabusId)
         .filter(sid -> sid.equals(subjectId))
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found in this subject"));
-    contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
+    contentGeneration.enqueue(syllabusId, subjectId);
   }
 
   @PostMapping("/syllabi/{syllabusId}/regenerate")
@@ -236,7 +250,7 @@ public class PortalController {
     UUID subjectId = repository.findSyllabusSubjectId(syllabusId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Syllabus not found"));
     requireSubjectManager(user, subjectId);
-    contentGeneration.generateContentAsync(syllabusId, subjectId, repository.findSyllabusText(syllabusId).orElse(""));
+    contentGeneration.enqueue(syllabusId, subjectId);
   }
 
   // Improvement 1 & 2: syllabus topics
