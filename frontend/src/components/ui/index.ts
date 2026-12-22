@@ -11,3 +11,5 @@ export { Modal } from './Modal';
 export { EmptyState, Spinner } from './EmptyState';
 export { Logo } from './Logo';
 export { Stat, ProgressBar } from './Stat';
+export { toneClass, toneForIndex, toneForKey } from './tones';
+export type { Tone } from './tones';

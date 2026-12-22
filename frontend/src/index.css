@@ -3,73 +3,65 @@
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
- * Design tokens. Values are space-separated RGB triplets so Tailwind can apply
- * opacity (bg-brand-600/50). Change the look of the whole app here.
+ * Design tokens: "soft neo-brutalism". Cream page, thick near-black outlines,
+ * hard offset shadows, flat bright colour blocks. Values are RGB triplets so
+ * Tailwind can apply opacity. Change the look of the whole app here.
  * ------------------------------------------------------------------------- */
 :root {
-  --canvas: 246 247 251;
+  --canvas: 252 248 238;
   --surface: 255 255 255;
-  --surface-muted: 241 243 249;
-  --line: 226 230 240;
-  --line-strong: 203 209 225;
-  --ink: 20 24 41;
-  --ink-muted: 82 90 115;
-  --ink-subtle: 130 138 160;
+  --surface-muted: 244 238 222;
+  --line: 17 17 17;
+  --line-strong: 17 17 17;
+  --ink: 17 17 17;
+  --ink-muted: 64 64 64;
+  --ink-subtle: 99 99 99;
 
-  --brand-50: 238 242 255;
-  --brand-100: 224 231 255;
-  --brand-500: 99 102 241;
-  --brand-600: 79 70 229;
-  --brand-700: 67 56 202;
+  --brand-50: 219 234 254;
+  --brand-100: 191 219 254;
+  --brand-500: 59 130 246;
+  --brand-600: 37 99 235;
+  --brand-700: 29 78 216;
 
-  --success: 5 150 105;
-  --success-soft: 209 250 229;
-  --warning: 217 119 6;
-  --warning-soft: 254 243 199;
-  --danger: 220 38 38;
-  --danger-soft: 254 226 226;
+  /* Colour blocks. Each carries meaning: subjects, tiles, status. */
+  --accent: 255 214 0;
+  --coral: 255 120 100;
+  --mint: 110 231 183;
+  --sky: 125 200 255;
 
-  --header: 255 255 255;
-  --header-ink: 20 24 41;
-  --accent: 245 158 11;
+  --success: 4 120 87;
+  --success-soft: 167 243 208;
+  --warning: 146 64 14;
+  --warning-soft: 254 240 138;
+  --danger: 185 28 28;
+  --danger-soft: 254 202 202;
+
+  --bw: 2px;
+  --shadow-card: 4px 4px 0 0 rgb(17 17 17);
+  --shadow-btn: 2px 2px 0 0 rgb(17 17 17);
+  --shadow-pop: 8px 8px 0 0 rgb(17 17 17);
+  --nav-active: 255 214 0;
+  --nav-active-ink: 17 17 17;
   --radius-card: 14px;
-  --radius-ctl: 8px;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: var(--font-body);
+  --radius-ctl: 10px;
+  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
 }
 
-/* ---------------------------------------------------------------------------
- * Themes. Set <html data-theme="..."> to switch. A theme is only a block of
- * token overrides; no component knows which theme is active.
- * ------------------------------------------------------------------------- */
-[data-theme='sunrise'] {
-  --canvas: 255 247 237; --surface: 255 255 255; --surface-muted: 255 237 213;
-  --line: 253 220 186; --line-strong: 245 190 130;
-  --ink: 67 20 7; --ink-muted: 124 62 30; --ink-subtle: 168 110 70;
-  --brand-50: 255 237 213; --brand-100: 254 215 170; --brand-500: 249 115 22; --brand-600: 234 88 12; --brand-700: 194 65 12;
-  --header: 255 255 255; --header-ink: 67 20 7; --accent: 13 148 136;
-  --radius-card: 24px; --radius-ctl: 14px;
-  --font-display: Georgia, 'Times New Roman', serif;
-}
-[data-theme='midnight'] {
-  --canvas: 9 13 24; --surface: 17 24 39; --surface-muted: 30 41 59;
-  --line: 40 52 74; --line-strong: 62 78 106;
-  --ink: 236 242 250; --ink-muted: 160 174 196; --ink-subtle: 112 127 152;
-  --brand-50: 6 78 59; --brand-100: 6 95 70; --brand-500: 52 211 153; --brand-600: 16 185 129; --brand-700: 52 211 153;
-  --success-soft: 6 78 59; --warning-soft: 69 49 8; --danger-soft: 76 20 20;
-  --success: 110 231 183; --warning: 252 211 77; --danger: 252 165 165;
-  --header: 9 13 24; --header-ink: 236 242 250; --accent: 250 204 21;
-  --radius-card: 6px; --radius-ctl: 6px;
-  --font-display: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-}
-[data-theme='ocean'] {
-  --canvas: 240 249 250; --surface: 255 255 255; --surface-muted: 224 242 244;
-  --line: 190 224 228; --line-strong: 140 195 202;
-  --ink: 8 47 56; --ink-muted: 52 94 104; --ink-subtle: 100 140 148;
-  --brand-50: 204 251 241; --brand-100: 153 246 228; --brand-500: 20 184 166; --brand-600: 13 148 136; --brand-700: 15 118 110;
-  --header: 8 60 72; --header-ink: 240 253 250; --accent: 250 204 21;
-  --radius-card: 4px; --radius-ctl: 4px;
-  --font-display: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+/* Clean dark skin. Same components, different tokens; no component knows which skin is active. */
+[data-theme='dark'] {
+  --canvas: 24 26 30; --surface: 32 35 40; --surface-muted: 43 46 53;
+  --line: 62 66 75; --line-strong: 82 87 98;
+  --ink: 232 235 240; --ink-muted: 168 175 186; --ink-subtle: 128 136 148;
+  --brand-50: 19 78 74; --brand-100: 17 94 89; --brand-500: 45 212 191; --brand-600: 13 148 136; --brand-700: 15 118 110;
+  --accent: 251 191 36; --coral: 251 113 133; --mint: 52 211 153; --sky: 56 189 248;
+  --success: 110 231 183; --success-soft: 6 78 59; --warning: 252 211 77; --warning-soft: 69 49 8;
+  --danger: 252 165 165; --danger-soft: 76 20 20;
+  --nav-active: 52 57 66;
+  --nav-active-ink: 232 235 240;
+  --bw: 1px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35); --shadow-btn: none; --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+  --radius-card: 10px; --radius-ctl: 8px;
 }
 
 @layer base {
@@ -78,7 +70,7 @@
   }
   h1, h2, h3 { @apply font-display; }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }
 
@@ -88,13 +80,13 @@
  * ------------------------------------------------------------------------- */
 @layer components {
   .glass-panel {
-    @apply bg-surface border border-line rounded-card shadow-card;
+    @apply bg-surface border-ui border-line rounded-card shadow-card;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white font-medium px-4 py-2 rounded-lg transition-colors hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed;
+    @apply bg-accent text-black font-semibold px-4 py-2 rounded-ctl border-ui border-line shadow-btn transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .input-glass {
-    @apply w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-sm text-ink placeholder:text-ink-subtle outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20;
+    @apply w-full bg-surface border-ui border-line rounded-ctl px-3 py-2 text-sm text-ink placeholder:text-ink-subtle outline-none transition focus:shadow-btn;
   }
 }
 

@@ -183,18 +183,18 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
 
   const modalContent = (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
-      <div className="w-full max-w-6xl h-[85vh] bg-white rounded-2xl shadow-2xl flex border border-gray-200 overflow-hidden glass-panel">
+      <div className="w-full max-w-6xl h-[85vh] bg-surface rounded-2xl shadow-2xl flex border border-line overflow-hidden glass-panel">
         
         {/* Sidebar: LLM Conversations list */}
-        <div className="w-72 border-r border-gray-200/80 flex flex-col bg-slate-50/70 shrink-0">
-          <div className="p-4 border-b border-gray-200/80 flex items-center justify-between">
-            <span className="font-bold text-gray-700 flex items-center gap-1.5 text-sm">
-              <Bot className="w-4 h-4 text-blue-500" />
+        <div className="w-72 border-r border-line flex flex-col bg-slate-50/70 shrink-0">
+          <div className="p-4 border-b border-line flex items-center justify-between">
+            <span className="font-bold text-ink flex items-center gap-1.5 text-sm">
+              <Bot className="w-4 h-4 text-brand-600" />
               Chat Assistant
             </span>
             <button
               onClick={startNewChat}
-              className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition-colors flex items-center justify-center"
+              className="p-1.5 bg-brand-50 hover:bg-brand-50 text-brand-600 rounded-lg transition-colors flex items-center justify-center"
               title="New Conversation"
             >
               <Plus className="w-4 h-4" />
@@ -204,7 +204,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
           {/* Conversations Scroll */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {llmConversations.length === 0 ? (
-              <div className="p-4 text-center text-xs text-gray-400">
+              <div className="p-4 text-center text-xs text-ink-subtle">
                 No past conversations.
               </div>
             ) : (
@@ -220,16 +220,16 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                     }}
                     className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-2.5 ${
                       isActive
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-200/50'
-                        : 'hover:bg-slate-100 text-gray-600'
+                        ? 'bg-brand-600 text-white shadow-md shadow-blue-200/50'
+                        : 'hover:bg-slate-100 text-ink-muted'
                     }`}
                   >
-                    <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-white' : 'text-blue-500'}`} />
+                    <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-white' : 'text-brand-600'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-xs truncate">
                         {conv.title || 'Untitled Chat'}
                       </p>
-                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-blue-100' : 'text-gray-400'}`}>
+                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-blue-100' : 'text-ink-subtle'}`}>
                         {lastMsg}
                       </p>
                     </div>
@@ -239,28 +239,28 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
             )}
           </div>
           
-          <div className="p-3 border-t border-gray-200/60 bg-gray-100/50 text-[10px] text-gray-400 flex items-center gap-1.5 justify-center">
+          <div className="p-3 border-t border-line bg-surface-muted text-[10px] text-ink-subtle flex items-center gap-1.5 justify-center">
             <Clock className="w-3.5 h-3.5" />
             <span>History saved per course</span>
           </div>
         </div>
 
         {/* Main Work Area */}
-        <div className="flex-1 flex flex-col bg-white">
+        <div className="flex-1 flex flex-col bg-surface">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-slate-50/40">
+          <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-slate-50/40">
             <div>
-              <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+              <h3 className="font-bold text-ink text-sm flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
                 {activeConversation ? activeConversation.title : 'New AI Learning Session'}
               </h3>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-ink-subtle">
                 Ask doubts, generate study guides, and test your knowledge interactively.
               </p>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-lg transition-colors"
+              className="p-1.5 hover:bg-red-50 text-ink-subtle hover:text-red-600 rounded-lg transition-colors"
               title="Close Workspace"
             >
               <X className="w-5 h-5" />
@@ -276,10 +276,10 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                   <Bot className="w-9 h-9 text-white animate-bounce" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-lg font-bold text-gray-800">
+                  <h2 className="text-lg font-bold text-ink">
                     Welcome to your AI Tutor Workspace
                   </h2>
-                  <p className="text-xs text-gray-500 leading-relaxed">
+                  <p className="text-xs text-ink-muted leading-relaxed">
                     Ask me anything about your syllabus. I will format the information into interactive tables, tabs, and code blocks for easy study.
                   </p>
                 </div>
@@ -292,13 +292,13 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                       <button
                         key={idx}
                         onClick={() => handleSend(p.text)}
-                        className="p-4 text-left bg-white border border-gray-200/80 rounded-xl hover:border-blue-400 hover:shadow-md hover:translate-y-[-1px] transition-all group"
+                        className="p-4 text-left bg-surface border border-line rounded-xl hover:border-blue-400 hover:shadow-md hover:translate-y-[-1px] transition-all group"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-2 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                        <div className="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600 mb-2 group-hover:bg-brand-600 group-hover:text-white transition-colors">
                           <Icon className="w-4 h-4" />
                         </div>
-                        <span className="text-xs font-bold text-gray-700 block">{p.label}</span>
-                        <span className="text-[11px] text-gray-400 mt-1 block line-clamp-2">
+                        <span className="text-xs font-bold text-ink block">{p.label}</span>
+                        <span className="text-[11px] text-ink-subtle mt-1 block line-clamp-2">
                           {p.text}
                         </span>
                       </button>
@@ -329,7 +329,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                         }`}
                       >
                         {/* Name header */}
-                        <span className="text-[10px] font-semibold text-gray-400 mb-1 px-1">
+                        <span className="text-[10px] font-semibold text-ink-subtle mb-1 px-1">
                           {isLlm ? 'AI Assistant' : 'You'}
                         </span>
 
@@ -337,7 +337,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                         <div
                           className={`rounded-2xl p-4 shadow-sm border ${
                             isLlm
-                              ? 'bg-white border-gray-200 text-gray-800 rounded-tl-none'
+                              ? 'bg-surface border-line text-ink rounded-tl-none'
                               : 'bg-gradient-to-br from-blue-600 to-indigo-600 border-blue-600 text-white rounded-tr-none'
                           }`}
                         >
@@ -351,8 +351,8 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
 
                       {/* Avatar for User */}
                       {!isLlm && (
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center shrink-0 border border-blue-200">
-                          <User className="w-4.5 h-4.5 text-blue-600" />
+                        <div className="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center shrink-0 border border-line">
+                          <User className="w-4.5 h-4.5 text-brand-600" />
                         </div>
                       )}
                     </div>
@@ -366,18 +366,18 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                       <Bot className="w-4.5 h-4.5 text-white" />
                     </div>
                     <div className="flex flex-col items-start max-w-[85%]">
-                      <span className="text-[10px] font-semibold text-gray-400 mb-1 px-1">
+                      <span className="text-[10px] font-semibold text-ink-subtle mb-1 px-1">
                         AI Assistant
                       </span>
-                      <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-4 shadow-sm min-w-[200px]">
-                        <div className="flex items-center gap-2 text-xs text-blue-500 font-semibold mb-2">
+                      <div className="bg-surface border border-line rounded-2xl rounded-tl-none p-4 shadow-sm min-w-[200px]">
+                        <div className="flex items-center gap-2 text-xs text-brand-600 font-semibold mb-2">
                           <Loader className="w-4 h-4 animate-spin" />
                           <span>AI is composing response...</span>
                         </div>
                         <div className="space-y-2 animate-pulse">
-                          <div className="h-3 bg-gray-100 rounded w-full" />
-                          <div className="h-3 bg-gray-100 rounded w-5/6" />
-                          <div className="h-3 bg-gray-100 rounded w-2/3" />
+                          <div className="h-3 bg-surface-muted rounded w-full" />
+                          <div className="h-3 bg-surface-muted rounded w-5/6" />
+                          <div className="h-3 bg-surface-muted rounded w-2/3" />
                         </div>
                       </div>
                     </div>
@@ -389,7 +389,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
           </div>
 
           {/* Footer Input Area */}
-          <div className="p-4 border-t border-gray-200/80 bg-white flex flex-col gap-3">
+          <div className="p-4 border-t border-line bg-surface flex flex-col gap-3">
             {/* Horizontal Scrollable Suggestions Row */}
             <div className="flex gap-2 overflow-x-auto pb-1 max-w-4xl mx-auto w-full no-scrollbar">
               {suggestedPrompts.map((p, idx) => {
@@ -399,7 +399,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                     key={idx}
                     onClick={() => handleSend(p.text)}
                     disabled={isWaiting}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 rounded-full border border-gray-200 hover:border-blue-300 text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 hover:translate-y-[-1px]"
+                    className="px-3 py-1.5 bg-slate-50 hover:bg-brand-50 text-slate-600 hover:text-brand-600 rounded-full border border-line hover:border-line text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 hover:translate-y-[-1px]"
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0 text-blue-400" />
                     {p.label}
@@ -431,7 +431,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                   placeholder="Ask the AI Tutor (Shift+Enter for new line, Enter to send)..."
                   disabled={isWaiting}
                   rows={2}
-                  className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-gray-200 focus:border-blue-500 focus:bg-white rounded-xl outline-none resize-none text-sm transition-all focus:shadow-md max-h-32"
+                  className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-line focus:border-blue-500 focus:bg-surface rounded-xl outline-none resize-none text-sm transition-all focus:shadow-md max-h-32"
                 />
               </div>
               <button

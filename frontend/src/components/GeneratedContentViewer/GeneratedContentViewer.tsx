@@ -56,8 +56,8 @@ interface ModuleView {
 }
 
 const MODULE_COLORS = [
-  'bg-blue-500',
-  'bg-indigo-500',
+  'bg-brand-600',
+  'bg-brand-600',
   'bg-violet-500',
   'bg-fuchsia-500',
   'bg-rose-500',
@@ -133,7 +133,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   while (idx !== -1) {
     if (idx > pos) parts.push(text.slice(pos, idx));
     parts.push(
-      <mark key={idx} className="bg-yellow-200/80 text-gray-900 rounded px-0.5">
+      <mark key={idx} className="bg-yellow-200/80 text-ink rounded px-0.5">
         {text.slice(idx, idx + query.length)}
       </mark>
     );
@@ -155,7 +155,7 @@ function difficultyClass(difficulty: string): string {
 
 function SectionLabel({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+    <p className="text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
       <Icon className="w-3.5 h-3.5" />
       {children}
     </p>
@@ -166,7 +166,7 @@ function BulletList({ items, color, query }: { items: string[]; color: string; q
   return (
     <ul className="space-y-1.5">
       {items.map((text, i) => (
-        <li key={i} className="flex items-start gap-2 text-sm text-gray-700 leading-relaxed">
+        <li key={i} className="flex items-start gap-2 text-sm text-ink leading-relaxed">
           <span className={classNames('w-1.5 h-1.5 rounded-full mt-2 shrink-0', color)} />
           <span>
             <Highlight text={text} query={query} />
@@ -179,8 +179,8 @@ function BulletList({ items, color, query }: { items: string[]; color: string; q
 
 function StatPill({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-full px-2.5 py-1">
-      <Icon className="w-3.5 h-3.5 text-gray-400" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted bg-surface border border-line rounded-full px-2.5 py-1">
+      <Icon className="w-3.5 h-3.5 text-ink-subtle" />
       {label}
     </span>
   );
@@ -204,32 +204,32 @@ function ModuleCard({
   return (
     <div
       className={classNames(
-        'rounded-xl border bg-white shadow-sm overflow-hidden transition-shadow',
-        open ? 'border-gray-300 shadow-md' : 'border-gray-200 hover:shadow-md'
+        'rounded-xl border bg-surface shadow-sm overflow-hidden transition-shadow',
+        open ? 'border-line shadow-md' : 'border-line hover:shadow-md'
       )}
     >
       <button
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full flex items-start gap-3 px-4 py-3.5 hover:bg-gray-50/80 transition-colors text-left"
+        className="w-full flex items-start gap-3 px-4 py-3.5 hover:bg-surface-muted transition-colors text-left"
       >
         <div className={classNames('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white', color)}>
           <span className="text-sm font-bold">{index + 1}</span>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-gray-800 text-sm md:text-base leading-snug break-words">
+          <p className="font-semibold text-ink text-sm md:text-base leading-snug break-words">
             <Highlight text={module.title} query={query} />
           </p>
           {!open && module.summary && (
-            <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{module.summary}</p>
+            <p className="text-xs text-ink-muted mt-0.5 line-clamp-1">{module.summary}</p>
           )}
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
             {module.topics.length > 0 && (
-              <span className="text-[11px] text-gray-500">
+              <span className="text-[11px] text-ink-muted">
                 {module.topics.length} topic{module.topics.length === 1 ? '' : 's'}
               </span>
             )}
-            {module.hours > 0 && <span className="text-[11px] text-gray-500">· {module.hours} h</span>}
+            {module.hours > 0 && <span className="text-[11px] text-ink-muted">· {module.hours} h</span>}
             {module.difficulty && (
               <span
                 className={classNames(
@@ -243,18 +243,18 @@ function ModuleCard({
           </div>
         </div>
         {module.weightage > 0 && (
-          <span className="text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full shrink-0 mt-1">
+          <span className="text-[11px] font-semibold text-brand-600 bg-brand-50 border border-line px-2 py-0.5 rounded-full shrink-0 mt-1">
             {module.weightage}%
           </span>
         )}
         <ChevronDown
-          className={classNames('w-4 h-4 text-gray-400 shrink-0 mt-1.5 transition-transform', open && 'rotate-180')}
+          className={classNames('w-4 h-4 text-ink-subtle shrink-0 mt-1.5 transition-transform', open && 'rotate-180')}
         />
       </button>
 
       {open && (
-        <div className="px-4 md:px-5 pb-5 pt-3 space-y-5 border-t border-gray-100">
-          {module.summary && <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{module.summary}</p>}
+        <div className="px-4 md:px-5 pb-5 pt-3 space-y-5 border-t border-line">
+          {module.summary && <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{module.summary}</p>}
 
           <div className="grid gap-5 md:grid-cols-2">
             {module.topics.length > 0 && (
@@ -262,8 +262,8 @@ function ModuleCard({
                 <SectionLabel icon={BookOpen}>Topics covered</SectionLabel>
                 <ol className="space-y-1.5">
                   {module.topics.map((topic, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-700 leading-relaxed">
-                      <span className="text-[11px] font-semibold text-gray-400 w-5 text-right shrink-0 mt-0.5">
+                    <li key={i} className="flex items-start gap-2 text-sm text-ink leading-relaxed">
+                      <span className="text-[11px] font-semibold text-ink-subtle w-5 text-right shrink-0 mt-0.5">
                         {index + 1}.{i + 1}
                       </span>
                       <span>
@@ -288,7 +288,7 @@ function ModuleCard({
               <SectionLabel icon={Tag}>Key terms</SectionLabel>
               <div className="flex flex-wrap gap-1.5">
                 {module.keyTerms.map((term, i) => (
-                  <span key={i} className="text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-md px-2 py-0.5">
+                  <span key={i} className="text-xs text-brand-600 bg-brand-50 border border-line rounded-md px-2 py-0.5">
                     <Highlight text={term} query={query} />
                   </span>
                 ))}
@@ -313,7 +313,7 @@ function WeightageBar({ modules }: { modules: ModuleView[] }) {
   if (!modules.some((m) => m.weightage > 0)) return null;
   return (
     <div>
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-gray-100">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted">
         {modules.map((m, i) =>
           m.weightage > 0 ? (
             <div
@@ -325,7 +325,7 @@ function WeightageBar({ modules }: { modules: ModuleView[] }) {
           ) : null
         )}
       </div>
-      <p className="text-[11px] text-gray-400 mt-1">Weightage by module (hover for details)</p>
+      <p className="text-[11px] text-ink-subtle mt-1">Weightage by module (hover for details)</p>
     </div>
   );
 }
@@ -333,7 +333,7 @@ function WeightageBar({ modules }: { modules: ModuleView[] }) {
 function LegacyList({ label, icon, items, color }: { label: string; icon: React.ElementType; items: string[]; color: string }) {
   if (items.length === 0) return null;
   return (
-    <div className="rounded-xl border border-gray-200/80 bg-white/80 p-4">
+    <div className="rounded-xl border border-line bg-surface p-4">
       <SectionLabel icon={icon}>{label}</SectionLabel>
       <BulletList items={items} color={color} query="" />
     </div>
@@ -353,7 +353,7 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
 
   if (!data) {
     return (
-      <pre className="whitespace-pre-wrap text-xs text-gray-600 leading-relaxed bg-gray-50 rounded-xl p-4 overflow-auto max-h-80">
+      <pre className="whitespace-pre-wrap text-xs text-ink-muted leading-relaxed bg-surface-muted rounded-xl p-4 overflow-auto max-h-80">
         {contentJson}
       </pre>
     );
@@ -376,10 +376,10 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
 
   if (!hasAnyContent) {
     return (
-      <div className="flex flex-col items-center justify-center py-6 text-gray-500 bg-gray-50/80 rounded-xl border border-gray-100">
-        <ClipboardList className="w-8 h-8 mb-2 opacity-50 text-gray-400" />
-        <p className="text-sm font-medium text-gray-700">No readable content found</p>
-        <p className="text-xs mt-1 text-center max-w-sm text-gray-500">
+      <div className="flex flex-col items-center justify-center py-6 text-ink-muted bg-surface-muted rounded-xl border border-line">
+        <ClipboardList className="w-8 h-8 mb-2 opacity-50 text-ink-subtle" />
+        <p className="text-sm font-medium text-ink">No readable content found</p>
+        <p className="text-xs mt-1 text-center max-w-sm text-ink-muted">
           The AI couldn't extract any structured information from the provided syllabus. It may be an image-only PDF,
           scanned document, or contain unreadable text.
         </p>
@@ -390,7 +390,7 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
   if (modules.length === 0) {
     return (
       <div className="space-y-3">
-        <LegacyList label="Topics covered" icon={BookOpen} items={legacyTopics} color="bg-blue-500" />
+        <LegacyList label="Topics covered" icon={BookOpen} items={legacyTopics} color="bg-brand-600" />
         <LegacyList label="Learning objectives" icon={Target} items={legacyObjectives} color="bg-emerald-500" />
         <LegacyList label="Summary" icon={ClipboardList} items={legacySummaries} color="bg-purple-500" />
         <LegacyList label="Suggested study content" icon={ListChecks} items={legacyStudy} color="bg-amber-500" />
@@ -415,22 +415,22 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
   return (
     <div className="space-y-4">
       {/* Course overview */}
-      <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-slate-50 to-blue-50/60 p-4 space-y-3">
+      <div className="rounded-xl border border-line bg-gradient-to-br from-slate-50 to-blue-50/60 p-4 space-y-3">
         {courseTitle && (
-          <h4 className="text-base md:text-lg font-bold text-gray-800 flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-blue-600 shrink-0" />
+          <h4 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-brand-600 shrink-0" />
             {courseTitle}
           </h4>
         )}
-        {overview && <p className="text-sm text-gray-700 leading-relaxed">{overview}</p>}
+        {overview && <p className="text-sm text-ink leading-relaxed">{overview}</p>}
         <div className="flex flex-wrap gap-2">
           <StatPill icon={Layers} label={`${modules.length} module${modules.length === 1 ? '' : 's'}`} />
           <StatPill icon={BookOpen} label={`${totalTopics} topic${totalTopics === 1 ? '' : 's'}`} />
           {totalHours > 0 && <StatPill icon={Clock} label={`${totalHours} hours`} />}
         </div>
         {prerequisites.length > 0 && (
-          <p className="text-xs text-gray-600">
-            <span className="font-semibold text-gray-700">Prerequisites: </span>
+          <p className="text-xs text-ink-muted">
+            <span className="font-semibold text-ink">Prerequisites: </span>
             {prerequisites.join(' · ')}
           </p>
         )}
@@ -440,17 +440,17 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
         <label className="relative flex-1">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={rawQuery}
             onChange={(e) => setRawQuery(e.target.value)}
             placeholder="Search topics, objectives or key terms"
-            className="w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="w-full rounded-lg border border-line bg-surface pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </label>
         <button
           onClick={() => setAll(!allOpen)}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-surface-muted"
         >
           {allOpen ? <ChevronsDownUp className="w-4 h-4" /> : <ChevronsUpDown className="w-4 h-4" />}
           {allOpen ? 'Collapse all' : 'Expand all'}
@@ -459,7 +459,7 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
 
       {/* Modules */}
       {visible.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-4">No modules match "{rawQuery}".</p>
+        <p className="text-sm text-ink-subtle text-center py-4">No modules match "{rawQuery}".</p>
       ) : (
         <div className="space-y-2">
           {visible.map(({ m, i }) => (

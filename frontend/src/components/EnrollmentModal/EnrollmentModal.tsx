@@ -20,7 +20,7 @@ interface EnrollmentModalProps {
 }
 
 const ROLE_COLORS: Record<string, string> = {
-  student: 'bg-blue-100 text-blue-700',
+  student: 'bg-brand-50 text-brand-600',
   teacher: 'bg-emerald-100 text-emerald-700',
   admin: 'bg-purple-100 text-purple-700',
 };
@@ -113,19 +113,19 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
     >
       <div className="glass-panel w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
         {/* ── Header ── */}
-        <div className="flex items-start justify-between p-6 border-b border-gray-200/50 shrink-0">
+        <div className="flex items-start justify-between p-6 border-b border-line shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 rounded-xl">
-              <GraduationCap className="w-5 h-5 text-blue-600" />
+            <div className="p-2 bg-brand-50 rounded-xl">
+              <GraduationCap className="w-5 h-5 text-brand-600" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-800">Manage Enrollment</h2>
-              <p className="text-sm text-gray-500 truncate max-w-xs">{course.title}</p>
+              <h2 className="text-lg font-bold text-ink">Manage Enrollment</h2>
+              <p className="text-sm text-ink-muted truncate max-w-xs">{course.title}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500 hover:text-gray-700"
+            className="p-2 hover:bg-surface-muted rounded-lg transition-colors text-ink-muted hover:text-ink"
           >
             <X className="w-5 h-5" />
           </button>
@@ -157,8 +157,8 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
               className={classNames(
                 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all',
                 tab === key
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'text-gray-600 hover:bg-gray-100'
+                  ? 'bg-brand-600 text-white shadow-md'
+                  : 'text-ink-muted hover:bg-surface-muted'
               )}
             >
               <Icon className="w-4 h-4" />
@@ -167,7 +167,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                 <span
                   className={classNames(
                     'text-xs px-1.5 py-0.5 rounded-full font-semibold',
-                    tab === key ? 'bg-white/25 text-white' : 'bg-gray-200 text-gray-600'
+                    tab === key ? 'bg-surface text-white' : 'bg-gray-200 text-ink-muted'
                   )}
                 >
                   {count}
@@ -182,12 +182,12 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
           {tab === 'enrolled' ? (
             /* ─ Enrolled list ─ */
             isLoadingEnrolled ? (
-              <div className="flex items-center justify-center py-12 text-gray-400">
+              <div className="flex items-center justify-center py-12 text-ink-subtle">
                 <Loader className="w-6 h-6 animate-spin mr-2" />
                 Loading members…
               </div>
             ) : enrolled.length === 0 ? (
-              <div className="text-center py-12 text-gray-400">
+              <div className="text-center py-12 text-ink-subtle">
                 <Users className="w-10 h-10 mx-auto mb-3 opacity-40" />
                 <p className="font-medium">No members enrolled yet</p>
                 <p className="text-sm mt-1">Switch to "Add Students" to enroll someone.</p>
@@ -196,17 +196,17 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
               enrolled.map((member) => (
                 <div
                   key={member.id}
-                  className="flex items-center gap-3 bg-white/70 rounded-xl px-4 py-3 border border-gray-100 hover:border-blue-200 transition-colors group"
+                  className="flex items-center gap-3 bg-surface rounded-xl px-4 py-3 border border-line hover:border-line transition-colors group"
                 >
                   <span className="text-2xl shrink-0">{member.avatar}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-800 text-sm truncate">{member.name}</p>
-                    <p className="text-xs text-gray-500 truncate">{member.email}</p>
+                    <p className="font-semibold text-ink text-sm truncate">{member.name}</p>
+                    <p className="text-xs text-ink-muted truncate">{member.email}</p>
                   </div>
                   <span
                     className={classNames(
                       'text-xs font-semibold px-2.5 py-1 rounded-full capitalize shrink-0',
-                      ROLE_COLORS[member.enrollmentRole] ?? 'bg-gray-100 text-gray-600'
+                      ROLE_COLORS[member.enrollmentRole] ?? 'bg-surface-muted text-ink-muted'
                     )}
                   >
                     {member.enrollmentRole}
@@ -214,7 +214,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                   <button
                     onClick={() => handleUnenroll(member)}
                     disabled={actionLoading === member.id}
-                    className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 shrink-0"
+                    className="p-1.5 text-ink-subtle hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 shrink-0"
                     title={`Remove ${member.name}`}
                   >
                     {actionLoading === member.id ? (
@@ -230,7 +230,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
             /* ─ Add students ─ */
             <>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-subtle" />
                 <input
                   ref={searchRef}
                   type="text"
@@ -240,12 +240,12 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                   className="input-glass pl-10 w-full"
                 />
                 {isSearching && (
-                  <Loader className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-gray-400" />
+                  <Loader className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-ink-subtle" />
                 )}
               </div>
 
               {searchResults.length === 0 && !isSearching ? (
-                <div className="text-center py-10 text-gray-400">
+                <div className="text-center py-10 text-ink-subtle">
                   <Search className="w-8 h-8 mx-auto mb-2 opacity-40" />
                   <p className="text-sm">Start typing to find users</p>
                 </div>
@@ -258,19 +258,19 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                       className={classNames(
                         'flex items-center gap-3 rounded-xl px-4 py-3 border transition-colors',
                         alreadyEnrolled
-                          ? 'bg-gray-50 border-gray-100 opacity-60'
-                          : 'bg-white/70 border-gray-100 hover:border-blue-200'
+                          ? 'bg-surface-muted border-line opacity-60'
+                          : 'bg-surface border-line hover:border-line'
                       )}
                     >
                       <span className="text-2xl shrink-0">{user.avatar}</span>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-800 text-sm truncate">{user.name}</p>
-                        <p className="text-xs text-gray-500 truncate">{user.email}</p>
+                        <p className="font-semibold text-ink text-sm truncate">{user.name}</p>
+                        <p className="text-xs text-ink-muted truncate">{user.email}</p>
                       </div>
                       <span
                         className={classNames(
                           'text-xs font-semibold px-2.5 py-1 rounded-full capitalize shrink-0',
-                          ROLE_COLORS[user.role] ?? 'bg-gray-100 text-gray-600'
+                          ROLE_COLORS[user.role] ?? 'bg-surface-muted text-ink-muted'
                         )}
                       >
                         {user.role}
@@ -284,7 +284,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                         <button
                           onClick={() => handleEnroll(user)}
                           disabled={actionLoading === user.id}
-                          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors disabled:opacity-60 shrink-0"
+                          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-colors disabled:opacity-60 shrink-0"
                         >
                           {actionLoading === user.id ? (
                             <Loader className="w-3.5 h-3.5 animate-spin" />

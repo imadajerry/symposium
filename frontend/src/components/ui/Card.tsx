@@ -6,7 +6,7 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const Card: React.FC<CardProps> = ({ padded = true, className, ...rest }) => (
-  <div className={classNames('bg-surface border border-line rounded-card shadow-card', padded && 'p-5', className)} {...rest} />
+  <div className={classNames('bg-surface border-ui border-line rounded-card shadow-card', padded && 'p-5', className)} {...rest} />
 );
 
 interface CardHeaderProps {
@@ -17,9 +17,9 @@ interface CardHeaderProps {
 }
 
 export const CardHeader: React.FC<CardHeaderProps> = ({ title, icon, action, className }) => (
-  <div className={classNames('flex items-center justify-between gap-3 px-5 py-4 border-b border-line', className)}>
-    <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-      {icon && <span className="text-brand-600">{icon}</span>}
+  <div className={classNames('flex items-center justify-between gap-3 px-5 py-3.5 border-b-ui border-line', className)}>
+    <h2 className="flex items-center gap-2 text-sm font-bold text-ink font-display">
+      {icon && <span className="text-ink">{icon}</span>}
       {title}
     </h2>
     {action}

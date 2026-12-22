@@ -60,10 +60,10 @@ const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true })
             aria-selected={activeCourseId === c.id}
             onClick={() => setActiveCourseId(c.id)}
             className={classNames(
-              'px-4 py-1.5 text-sm rounded-full whitespace-nowrap transition-colors border',
+              'px-4 py-1.5 text-sm font-semibold rounded-full whitespace-nowrap transition-colors border-ui',
               activeCourseId === c.id
-                ? 'bg-brand-600 text-white border-brand-600'
-                : 'bg-surface text-ink-muted border-line-strong hover:bg-surface-muted',
+                ? 'bg-accent text-black border-line shadow-btn'
+                : 'bg-surface text-ink-muted border-transparent hover:bg-surface-muted',
             )}
           >
             {c.title}
@@ -73,12 +73,12 @@ const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true })
 
       {activeCourse ? (
         <div className="w-full max-w-4xl space-y-5">
-          <div className="rounded-card bg-brand-600 text-white p-6 md:p-8 shadow-card">
+          <div className="rounded-card bg-accent text-black border-ui border-line p-6 md:p-8 shadow-card">
             <div className="relative flex items-start justify-between gap-4 flex-wrap">
               <div className="flex-1 min-w-0">
-                <p className="text-xs uppercase tracking-widest text-white/70 mb-2">Subject</p>
+                <p className="text-xs uppercase tracking-widest opacity-70 mb-2">Subject</p>
                 <h1 className="text-3xl md:text-4xl font-bold tracking-tight">{activeCourse.title}</h1>
-                <p className="text-white/85 mt-2 max-w-xl">{activeCourse.description}</p>
+                <p className="opacity-90 mt-2 max-w-xl">{activeCourse.description}</p>
               </div>
               {canManageCourses && (
                 <div className="flex items-center gap-2 shrink-0">

@@ -96,11 +96,11 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200/50">
-          <h2 className="text-xl font-bold text-gray-800">Add Course Material</h2>
+        <div className="flex items-center justify-between p-6 border-b border-line">
+          <h2 className="text-xl font-bold text-ink">Add Course Material</h2>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 hover:bg-surface-muted rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -110,7 +110,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
           {/* Course Info */}
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Course Title *
               </label>
               <input
@@ -124,7 +124,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
             </div>
             
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Description
               </label>
               <input
@@ -139,7 +139,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
 
           {/* Upload Type Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Material Type
             </label>
             <div className="grid grid-cols-3 gap-3">
@@ -159,8 +159,8 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
                   className={classNames(
                     'p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all',
                     uploadType === type
-                      ? 'border-blue-500 bg-blue-50 text-blue-700'
-                      : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                      ? 'border-blue-500 bg-brand-50 text-brand-600'
+                      : 'border-line hover:border-line text-ink-muted'
                   )}
                 >
                   <Icon className="w-6 h-6" />
@@ -173,7 +173,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
           {/* Content Input based on type */}
           {uploadType === 'text' ? (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-ink mb-1">
                 Syllabus Content
               </label>
               <textarea
@@ -185,7 +185,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
             </div>
           ) : (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Upload {uploadType === 'pdf' ? 'PDF or Word document' : 'Image'}
               </label>
               
@@ -204,7 +204,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
                   'w-full p-8 border-2 border-dashed rounded-xl transition-all',
                   uploadedFile
                     ? 'border-green-400 bg-green-50'
-                    : 'border-gray-300 hover:border-blue-400 hover:bg-blue-50'
+                    : 'border-line hover:border-blue-400 hover:bg-brand-50'
                 )}
               >
                 {uploadedFile ? (
@@ -213,7 +213,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
                     <span className="font-medium">{uploadedFile.name}</span>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-gray-500">
+                  <div className="flex flex-col items-center gap-2 text-ink-muted">
                     <Upload className="w-8 h-8" />
                     <span>Click to upload or drag and drop</span>
                     <span className="text-xs">
@@ -241,7 +241,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+              className="flex-1 px-4 py-3 border border-line rounded-lg text-ink font-medium hover:bg-surface-muted transition-colors"
             >
               Cancel
             </button>

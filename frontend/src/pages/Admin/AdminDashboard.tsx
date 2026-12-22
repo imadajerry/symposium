@@ -52,35 +52,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-gray-500">Loading admin data...</div>
+      <div className="min-h-screen flex items-center justify-center bg-surface-muted">
+        <div className="text-ink-muted">Loading admin data...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8 flex flex-col gap-6 max-w-[1600px] mx-auto animate-in fade-in duration-300">
+    <div className="min-h-screen bg-surface-muted p-4 md:p-8 flex flex-col gap-6 max-w-[1600px] mx-auto animate-in fade-in duration-300">
       <div className="flex items-center gap-4">
         <button onClick={onBack} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
           <ArrowLeft className="w-6 h-6" />
         </button>
-        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+        <h1 className="text-3xl font-bold text-ink">Admin Dashboard</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Users" value={stats?.totalUsers || 0} icon={<Users className="w-6 h-6 text-blue-600" />} />
+        <StatCard title="Total Users" value={stats?.totalUsers || 0} icon={<Users className="w-6 h-6 text-brand-600" />} />
         <StatCard title="Total Courses" value={stats?.totalSubjects || 0} icon={<BookOpen className="w-6 h-6 text-green-600" />} />
         <StatCard title="Questions Asked" value={stats?.totalQuestions || 0} icon={<Activity className="w-6 h-6 text-purple-600" />} />
         <StatCard title="Understanding Logs" value={stats?.totalUnderstandingEntries || 0} icon={<BookText className="w-6 h-6 text-orange-600" />} />
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-xl font-bold text-gray-900">User Management</h2>
+      <div className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden">
+        <div className="p-6 border-b border-line">
+          <h2 className="text-xl font-bold text-ink">User Management</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-gray-50 text-gray-500 text-sm">
+            <thead className="bg-surface-muted text-ink-muted text-sm">
               <tr>
                 <th className="px-6 py-4 font-medium">User</th>
                 <th className="px-6 py-4 font-medium">Email</th>
@@ -88,23 +88,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                 <th className="px-6 py-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-line">
               {users.map(u => (
-                <tr key={u.id} className="hover:bg-gray-50/50">
+                <tr key={u.id} className="hover:bg-surface-muted">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                      <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold">
                         {u.avatar}
                       </div>
-                      <span className="font-medium text-gray-900">{u.name}</span>
+                      <span className="font-medium text-ink">{u.name}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-500">{u.email}</td>
+                  <td className="px-6 py-4 text-ink-muted">{u.email}</td>
                   <td className="px-6 py-4">
                     <select
                       value={u.role}
                       onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                      className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                      className="text-sm border border-line rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-brand-500 focus:border-blue-500 bg-surface"
                     >
                       <option value="student">Student</option>
                       <option value="teacher">Teacher</option>
@@ -131,13 +131,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
 };
 
 const StatCard = ({ title, value, icon }: { title: string, value: number, icon: React.ReactNode }) => (
-  <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center gap-4 transition-transform hover:-translate-y-1 duration-200">
-    <div className="p-4 bg-gray-50 rounded-xl">
+  <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line flex items-center gap-4 transition-transform hover:-translate-y-1 duration-200">
+    <div className="p-4 bg-surface-muted rounded-xl">
       {icon}
     </div>
     <div>
-      <p className="text-sm text-gray-500 font-medium">{title}</p>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
+      <p className="text-sm text-ink-muted font-medium">{title}</p>
+      <p className="text-2xl font-bold text-ink">{value}</p>
     </div>
   </div>
 );

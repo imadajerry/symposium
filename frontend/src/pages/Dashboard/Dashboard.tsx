@@ -1,29 +1,18 @@
 import React, { useState } from 'react';
-import { BookOpen, Bot, LayoutDashboard, LineChart, MessagesSquare, Plus, X } from 'lucide-react';
+import { Bot, X } from 'lucide-react';
 import {
   CourseViewer,
   QuestionFeed,
   SentimentWidget,
-  Header,
   CourseUpload,
   LlmDialog,
   PeerThreads,
   Overview,
 } from '../../components';
-import { Sidebar } from '../../components/layout';
+import { NAV, SubjectNav } from '../../components/layout';
 import type { NavId } from '../../components/layout';
-import { Alert, Button, Spinner, Tabs } from '../../components/ui';
-import type { TabItem } from '../../components/ui';
+import { Alert, Spinner, Tabs } from '../../components/ui';
 import { useAuth, useData } from '../../context';
-
-type DashboardTab = NavId;
-
-const TABS: TabItem<DashboardTab>[] = [
-  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-  { id: 'learning', label: 'Learning material', icon: <BookOpen className="w-4 h-4" /> },
-  { id: 'discussions', label: 'Discussions & Q&A', icon: <MessagesSquare className="w-4 h-4" /> },
-  { id: 'insights', label: 'Insights', icon: <LineChart className="w-4 h-4" /> },
-];
 
 interface DashboardProps {
   onAdminClick?: () => void;
@@ -31,77 +20,77 @@ interface DashboardProps {
 
 const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
   const { canManageCourses } = useAuth();
-  const { isLoading, error } = useData();
+  const { isLoading, error, questions, generatedContent, courses, activeCourseId, setActiveCourseId } = useData();
   const [showCourseUpload, setShowCourseUpload] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
-  const [isLlmOpen, setIsLlmOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavId>('overview');
+  const [aiOpen, setAiOpen] = useState(true);
 
-  // Prototype switch while the layout is being chosen: ?layout=top
-  const sidebarLayout = new URLSearchParams(window.location.search).get('layout') !== 'top';
-
-  const content = (
-    <>
-        {error && <Alert tone="error">{error}</Alert>}
-        <main className="min-h-[600px] animate-fade-in" key={activeTab}>
-          {activeTab === 'overview' && <Overview onNavigate={setActiveTab} />}
-          {activeTab === 'learning' && <CourseViewer showPicker={!sidebarLayout} />}
-
-          {activeTab === 'discussions' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-220px)] min-h-[600px]">
-              <div className="lg:col-span-8 h-full flex flex-col">
-                {isLoading ? <Spinner label="Loading discussions…" /> : <QuestionFeed />}
-              </div>
-              <div className="lg:col-span-4 h-full flex flex-col gap-4 overflow-y-auto">
-                {!isLoading && <PeerThreads />}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'insights' && (
-            <div className="max-w-4xl mx-auto">
-              {isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget />}
-            </div>
-          )}
-        </main>
-    </>
-  );
+  const badges: Partial<Record<NavId, number>> = {
+    discussions: questions.filter((q) => !q.isAnswered).length,
+    learning: canManageCourses ? generatedContent.filter((g) => g.status === 'ready_for_review').length : 0,
+  };
+  const pageContext = activeTab === 'overview' ? 'learning' : activeTab === 'peers' ? 'discussions' : activeTab;
 
   return (
-    <div className={sidebarLayout ? 'min-h-screen flex' : 'min-h-screen'}>
-      {sidebarLayout ? (
-        <>
-          <Sidebar active={activeTab} onNavigate={setActiveTab} onAddCourse={canManageCourses ? () => setShowCourseUpload(true) : undefined} onAdminClick={onAdminClick} />
-          <div className="flex-1 min-w-0 px-6 lg:px-10 py-8 flex flex-col gap-5">{content}</div>
-        </>
-      ) : (
-        <>
-          <Header onAdminClick={onAdminClick} />
-          <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <Tabs items={TABS} value={activeTab} onChange={setActiveTab} />
-              {canManageCourses && (
-                <Button icon={<Plus className="w-4 h-4" />} onClick={() => setShowCourseUpload(true)}>Add course</Button>
-              )}
-            </div>
-            {content}
-          </div>
-        </>
-      )}
+    <div className="min-h-screen flex">
+      <SubjectNav
+        active={activeTab}
+        onNavigate={setActiveTab}
+        badges={badges}
+        onAddCourse={canManageCourses ? () => setShowCourseUpload(true) : undefined}
+        onAdminClick={onAdminClick}
+        aiOpen={aiOpen}
+        onToggleAi={() => setAiOpen((v) => !v)}
+      />
 
-      {/* AI assistant launcher */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-        {isLlmOpen && (
-          <div className="w-80 sm:w-96 rounded-card overflow-hidden bg-surface border border-line shadow-pop animate-fade-in">
-            <LlmDialog pageContext={activeTab} onClose={() => setIsLlmOpen(false)} />
+      <main className="flex-1 min-w-0 px-4 md:px-8 py-6 flex flex-col gap-5">
+        {/* Small screens: the rail collapses into a subject picker and tabs. */}
+        <div className="lg:hidden flex flex-col gap-3">
+          <select
+            aria-label="Subject"
+            value={activeCourseId ?? ''}
+            onChange={(e) => setActiveCourseId(e.target.value)}
+            className="input-glass"
+          >
+            {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          <Tabs items={NAV.map(({ id, label }) => ({ id, label }))} value={activeTab} onChange={setActiveTab} />
+        </div>
+
+        {error && <Alert tone="error">{error}</Alert>}
+
+        <div key={activeTab} className="animate-fade-in flex-1 min-h-0">
+          {activeTab === 'overview' && <Overview onNavigate={setActiveTab} />}
+          {activeTab === 'learning' && <CourseViewer showPicker={false} />}
+          {activeTab === 'discussions' && (isLoading ? <Spinner label="Loading discussions…" /> : <QuestionFeed />)}
+          {activeTab === 'peers' && (isLoading ? <Spinner label="Loading threads…" /> : <PeerThreads />)}
+          {activeTab === 'insights' && (
+            <div className="max-w-4xl">{isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget />}</div>
+          )}
+        </div>
+      </main>
+
+      {/* AI assistant, docked on the right on large screens */}
+      {aiOpen && (
+        <aside aria-label="AI assistant" className="hidden xl:flex w-[340px] shrink-0 border-l-ui border-line bg-canvas h-screen sticky top-0 flex-col">
+          <div className="p-3 overflow-y-auto">
+            <LlmDialog pageContext={pageContext} onClose={() => setAiOpen(false)} />
+          </div>
+        </aside>
+      )}
+      {/* Below xl the assistant is a floating launcher, as before. */}
+      <div className="xl:hidden fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+        {aiOpen && (
+          <div className="w-80 sm:w-96 rounded-card overflow-hidden bg-surface border-ui border-line shadow-pop">
+            <LlmDialog pageContext={pageContext} onClose={() => setAiOpen(false)} />
           </div>
         )}
         <button
-          onClick={() => setIsLlmOpen(!isLlmOpen)}
-          className="w-14 h-14 rounded-full flex items-center justify-center bg-brand-600 text-white shadow-pop hover:bg-brand-700 transition-colors"
-          aria-label={isLlmOpen ? 'Close AI assistant' : 'Open AI assistant'}
-          title="AI Learning Assistant"
+          onClick={() => setAiOpen(!aiOpen)}
+          className="w-14 h-14 rounded-full flex items-center justify-center bg-accent text-black border-ui border-line shadow-btn"
+          aria-label={aiOpen ? 'Close AI assistant' : 'Open AI assistant'}
         >
-          {isLlmOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
+          {aiOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
         </button>
       </div>
 

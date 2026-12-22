@@ -1,2 +1,3 @@
-export { Sidebar } from './Sidebar';
-export type { NavId } from './Sidebar';
+export { SubjectNav } from './AppShell';
+export { NAV } from './nav';
+export type { NavId } from './nav';

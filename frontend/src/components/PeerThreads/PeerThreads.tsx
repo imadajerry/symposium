@@ -22,7 +22,7 @@ const PeerThreads: React.FC = () => {
 
   return (
     <div className="glass-panel p-4">
-      <h3 className="font-bold text-gray-700 flex items-center gap-2 mb-3">
+      <h3 className="font-bold text-ink flex items-center gap-2 mb-3">
         <Users className="w-4 h-4 text-emerald-500" />
         Peer Threads
       </h3>
@@ -41,14 +41,14 @@ const PeerThreads: React.FC = () => {
       )}
       <div className="max-h-44 overflow-y-auto space-y-3 text-sm">
         {peerThreads.length === 0 ? (
-          <p className="text-gray-400">No peer threads yet.</p>
+          <p className="text-ink-subtle">No peer threads yet.</p>
         ) : (
           peerThreads.map((thread) => (
-            <div key={thread.id} className="rounded-md bg-white/70 p-3">
-              <p className="font-semibold text-gray-700">{thread.title}</p>
-              <p className="text-xs text-gray-400 mb-2">Started by {thread.ownerName}</p>
+            <div key={thread.id} className="rounded-md bg-surface p-3">
+              <p className="font-semibold text-ink">{thread.title}</p>
+              <p className="text-xs text-ink-subtle mb-2">Started by {thread.ownerName}</p>
               {thread.messages.slice(-2).map((message) => (
-                <p key={message.id} className="text-gray-600 border-l-2 border-emerald-100 pl-2 mb-1">
+                <p key={message.id} className="text-ink-muted border-l-2 border-emerald-100 pl-2 mb-1">
                   {message.content}
                 </p>
               ))}

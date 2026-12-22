@@ -131,18 +131,18 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
     <div className="w-full space-y-4">
       {/* Visual Header Toolbar */}
       {sections.length > 0 && (
-        <div className="flex items-center justify-between border-b border-gray-200/50 pb-2 mb-2 text-xs">
-          <span className="font-semibold text-gray-500 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-blue-500 animate-pulse" />
+        <div className="flex items-center justify-between border-b border-line pb-2 mb-2 text-xs">
+          <span className="font-semibold text-ink-muted flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-brand-600 animate-pulse" />
             Interactive View
           </span>
-          <div className="flex gap-1 bg-gray-100 p-0.5 rounded-lg border border-gray-200/40">
+          <div className="flex gap-1 bg-surface-muted p-0.5 rounded-lg border border-line">
             <button
               onClick={() => setViewMode('tabs')}
               className={`px-2.5 py-1 rounded-md transition-all font-medium ${
                 viewMode === 'tabs'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-surface text-brand-600 shadow-sm'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               Tabs
@@ -151,8 +151,8 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
               onClick={() => setViewMode('accordions')}
               className={`px-2.5 py-1 rounded-md transition-all font-medium ${
                 viewMode === 'accordions'
-                  ? 'bg-white text-blue-600 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-surface text-brand-600 shadow-sm'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               Accordions
@@ -163,11 +163,11 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
 
       {/* 1. Show metadata pills if any exist */}
       {metadata.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-xl bg-gradient-to-r from-blue-50/50 to-indigo-50/50 border border-blue-100/40 shadow-sm">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 p-3 rounded-xl bg-gradient-to-r from-blue-50/50 to-indigo-50/50 border border-line/40 shadow-sm">
           {metadata.map((item, idx) => (
-            <div key={idx} className="flex flex-col p-2 bg-white/90 rounded-lg border border-blue-50 shadow-sm hover:translate-y-[-1px] transition-transform">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">{item.key}</span>
-              <span className="text-xs font-semibold text-gray-800 line-clamp-2 mt-0.5">{item.value}</span>
+            <div key={idx} className="flex flex-col p-2 bg-surface rounded-lg border border-blue-50 shadow-sm hover:translate-y-[-1px] transition-transform">
+              <span className="text-[10px] font-bold text-ink-subtle uppercase tracking-wider">{item.key}</span>
+              <span className="text-xs font-semibold text-ink line-clamp-2 mt-0.5">{item.value}</span>
             </div>
           ))}
         </div>
@@ -177,13 +177,13 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
       {viewMode === 'tabs' && sections.length > 0 ? (
         <div className="space-y-3">
           {/* Tab Navigation */}
-          <div className="flex flex-wrap gap-1 border-b border-gray-200">
+          <div className="flex flex-wrap gap-1 border-b border-line">
             <button
               onClick={() => setActiveTabId('overview')}
               className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-all -mb-px ${
                 activeTabId === 'overview'
-                  ? 'border-blue-500 text-blue-600 font-semibold'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-blue-500 text-brand-600 font-semibold'
+                  : 'border-transparent text-ink-muted hover:text-ink hover:border-line'
               }`}
             >
               Overview
@@ -194,8 +194,8 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
                 onClick={() => setActiveTabId(section.id)}
                 className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-all -mb-px ${
                   activeTabId === section.id
-                    ? 'border-blue-500 text-blue-600 font-semibold'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-blue-500 text-brand-600 font-semibold'
+                    : 'border-transparent text-ink-muted hover:text-ink hover:border-line'
                 }`}
               >
                 {section.title}
@@ -206,7 +206,7 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
           {/* Tab Content */}
           <div className="py-2 animate-fade-in">
             {activeTabId === 'overview' ? (
-              <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+              <div className="text-sm text-ink leading-relaxed whitespace-pre-line">
                 {renderInnerContent(introText, codeBlocks)}
               </div>
             ) : (
@@ -215,18 +215,18 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
                 const large = isSectionLarge(section.rawContent);
                 return (
                   <div key={section.id} className="space-y-3">
-                    <h4 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-                      <BookOpen className="w-4 h-4 text-blue-500" />
+                    <h4 className="text-sm font-bold text-ink flex items-center gap-1.5">
+                      <BookOpen className="w-4 h-4 text-brand-600" />
                       {section.title}
                     </h4>
                     {large ? (
-                      <div className="rounded-xl border border-gray-200 bg-white/70 p-3 shadow-inner max-h-[300px] overflow-y-auto">
-                        <div className="text-sm text-gray-700 leading-relaxed">
+                      <div className="rounded-xl border border-line bg-surface p-3 shadow-inner max-h-[300px] overflow-y-auto">
+                        <div className="text-sm text-ink leading-relaxed">
                           {renderInnerContent(section.rawContent, codeBlocks)}
                         </div>
                       </div>
                     ) : (
-                      <div className="text-sm text-gray-700 leading-relaxed">
+                      <div className="text-sm text-ink leading-relaxed">
                         {renderInnerContent(section.rawContent, codeBlocks)}
                       </div>
                     )}
@@ -241,7 +241,7 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
         <div className="space-y-3">
           {/* Intro Text */}
           {introText.trim() && (
-            <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+            <div className="text-sm text-ink leading-relaxed whitespace-pre-line">
               {renderInnerContent(introText, codeBlocks)}
             </div>
           )}
@@ -252,24 +252,24 @@ export const InteractiveContentRenderer: React.FC<InteractiveContentRendererProp
             return (
               <div
                 key={section.id}
-                className="rounded-xl border border-gray-200/80 bg-white/70 overflow-hidden shadow-sm hover:border-blue-200 transition-colors"
+                className="rounded-xl border border-line bg-surface overflow-hidden shadow-sm hover:border-line transition-colors"
               >
                 <button
                   onClick={() => toggleAccordion(section.id)}
-                  className="w-full flex items-center justify-between px-4 py-2.5 text-left bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  className="w-full flex items-center justify-between px-4 py-2.5 text-left bg-surface-muted hover:bg-surface-muted transition-colors"
                 >
-                  <span className="text-xs font-bold text-gray-800 flex items-center gap-2">
-                    <Layers className="w-3.5 h-3.5 text-blue-500" />
+                  <span className="text-xs font-bold text-ink flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-brand-600" />
                     {section.title}
                   </span>
                   {isOpen ? (
-                    <ChevronDown className="w-4 h-4 text-gray-400" />
+                    <ChevronDown className="w-4 h-4 text-ink-subtle" />
                   ) : (
-                    <ChevronRight className="w-4 h-4 text-gray-400" />
+                    <ChevronRight className="w-4 h-4 text-ink-subtle" />
                   )}
                 </button>
                 {isOpen && (
-                  <div className="p-4 border-t border-gray-100 text-sm text-gray-700 leading-relaxed bg-white/40">
+                  <div className="p-4 border-t border-line text-sm text-ink leading-relaxed bg-surface">
                     {renderInnerContent(section.rawContent, codeBlocks)}
                   </div>
                 )}
@@ -346,24 +346,24 @@ function renderTablesAndLists(text: string): React.ReactNode {
 
       if (listMatch) {
         renderedElements.push(
-          <div key={`li-${i}`} className="flex items-start gap-2 my-1 text-sm text-gray-700 pl-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-2" />
+          <div key={`li-${i}`} className="flex items-start gap-2 my-1 text-sm text-ink pl-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0 mt-2" />
             <span>{renderFormattedInlineText(listMatch[2])}</span>
           </div>
         );
       } else if (numberListMatch) {
         renderedElements.push(
           <div key={`ol-${i}`} className="flex items-start gap-2.5 my-1.5 pl-1.5">
-            <span className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold text-blue-600">
+            <span className="w-5 h-5 rounded-full bg-brand-50 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold text-brand-600">
               {numberListMatch[2]}
             </span>
-            <span className="text-sm text-gray-700 pt-0.5">{renderFormattedInlineText(numberListMatch[3])}</span>
+            <span className="text-sm text-ink pt-0.5">{renderFormattedInlineText(numberListMatch[3])}</span>
           </div>
         );
       } else if (line.trim()) {
         // Standard text line
         renderedElements.push(
-          <p key={`p-${i}`} className="my-1.5 text-gray-700 leading-relaxed text-sm">
+          <p key={`p-${i}`} className="my-1.5 text-ink leading-relaxed text-sm">
             {renderFormattedInlineText(line)}
           </p>
         );
@@ -387,14 +387,14 @@ function renderFormattedInlineText(text: string): React.ReactNode[] {
   return parts.map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
-        <strong key={index} className="font-bold text-gray-900 bg-gray-50 px-1 rounded border border-gray-100/50">
+        <strong key={index} className="font-bold text-ink bg-surface-muted px-1 rounded border border-line">
           {part.slice(2, -2)}
         </strong>
       );
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
-        <code key={index} className="px-1.5 py-0.5 mx-0.5 rounded bg-gray-900/10 font-mono text-xs text-indigo-600 border border-gray-200/50">
+        <code key={index} className="px-1.5 py-0.5 mx-0.5 rounded bg-gray-900/10 font-mono text-xs text-brand-600 border border-line">
           {part.slice(1, -1)}
         </code>
       );
@@ -453,10 +453,10 @@ const InteractiveTable: React.FC<{ rows: string[][] }> = ({ rows }) => {
   const bodyRows = rows.slice(1);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm my-3 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-line shadow-sm my-3 bg-surface">
       <table className="w-full text-left border-collapse text-xs">
         <thead>
-          <tr className="bg-gradient-to-r from-gray-50 to-slate-50 border-b border-gray-200 text-gray-700 font-semibold uppercase tracking-wider">
+          <tr className="bg-gradient-to-r from-gray-50 to-slate-50 border-b border-line text-ink font-semibold uppercase tracking-wider">
             {headers.map((cell, idx) => (
               <th key={idx} className="px-4 py-2.5">
                 {cell}
@@ -464,12 +464,12 @@ const InteractiveTable: React.FC<{ rows: string[][] }> = ({ rows }) => {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 text-gray-600">
+        <tbody className="divide-y divide-line text-ink-muted">
           {bodyRows.map((row, rowIdx) => (
             <tr
               key={rowIdx}
-              className={`hover:bg-blue-50/20 transition-colors ${
-                rowIdx % 2 === 1 ? 'bg-gray-50/30' : ''
+              className={`hover:bg-brand-50 transition-colors ${
+                rowIdx % 2 === 1 ? 'bg-surface-muted' : ''
               }`}
             >
               {row.map((cell, cellIdx) => (
