@@ -17,7 +17,7 @@ class FileStorageServiceTest {
   @TempDir Path tmp;
 
   private FileStorageService storage() {
-    QuickQueryProperties props = new QuickQueryProperties("s", 3600, tmp.toString(), "", "m", "u", "m", "e", "e", "*", "development", "", true, 10, 20, null, null);
+    QuickQueryProperties props = new QuickQueryProperties("s", 3600, tmp.toString(), "", "m", "u", "m", "e", "e", "*", "development", "", true, 10, 20, null, null, null);
     return new FileStorageService(props, mock(OllamaService.class));
   }
 
