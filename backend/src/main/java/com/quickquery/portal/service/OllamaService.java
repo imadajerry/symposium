@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.client.RestClient;
 
 @Service
@@ -45,6 +46,7 @@ public class OllamaService {
   /** Pause before retry n (ms); package-private so tests can shorten it. */
   long[] retryDelaysMs = {1_000, 3_000};
 
+  @Autowired
   public OllamaService(QuickQueryProperties properties) {
     this(properties, 240_000);
   }
