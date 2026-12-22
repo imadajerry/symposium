@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import { TrendingUp, AlertCircle, CheckCircle2, BarChart2, Sparkles, Loader2, ListChecks } from 'lucide-react';
 import PracticeQuizModal from '../PracticeQuiz';
 import { useData } from '../../context';
-import type { TeachingInsights, UnderstandingLevel } from '../../types';
+import type { QuestionCluster, TeachingInsights, UnderstandingLevel } from '../../types';
 import { api } from '../../utils/api';
 
 const LEVELS: Array<{ value: UnderstandingLevel; label: string; score: number; color: string }> = [
@@ -34,7 +34,23 @@ const SentimentWidget: React.FC = () => {
   const [insightsFor, setInsightsFor] = useState<string | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [insightsError, setInsightsError] = useState<string | null>(null);
+  const [clusters, setClusters] = useState<QuestionCluster[] | null>(null);
+  const [clustersLoading, setClustersLoading] = useState(false);
+  const [clustersError, setClustersError] = useState<string | null>(null);
   const [quizFor, setQuizFor] = useState<{ topic: string; topicId: string | null } | null>(null);
+
+  const loadClusters = async () => {
+    if (!activeCourseId) return;
+    setClustersLoading(true);
+    setClustersError(null);
+    try {
+      setClusters(await api.questionClusters(activeCourseId));
+    } catch (err) {
+      setClustersError(err instanceof Error ? err.message : 'Could not group questions.');
+    } finally {
+      setClustersLoading(false);
+    }
+  };
 
   const loadInsights = async () => {
     if (!activeCourseId) return;
@@ -174,6 +190,26 @@ const SentimentWidget: React.FC = () => {
               ))}
             </div>
           )}
+        </div>
+
+        {/* Repeated student questions */}
+        <div className="border-t border-gray-200/70 pt-3 mt-3 space-y-2">
+          <button
+            onClick={loadClusters}
+            disabled={clustersLoading || !activeCourseId}
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-purple-200 bg-white text-purple-700 text-xs font-semibold px-3 py-2 hover:bg-purple-50 disabled:opacity-60"
+          >
+            {clustersLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {clustersLoading ? 'Grouping questions…' : 'Find repeated student questions'}
+          </button>
+          {clustersError && <p className="text-xs text-red-600">{clustersError}</p>}
+          {clusters && clusters.length === 0 && <p className="text-xs text-gray-500">No repeated questions found.</p>}
+          {clusters && clusters.map((c, i) => (
+            <div key={i} className="rounded-lg bg-white/80 border border-purple-100 p-2.5 space-y-1">
+              <p className="text-xs font-semibold text-purple-700">Asked {c.size} times{c.unanswered > 0 ? `, ${c.unanswered} unanswered` : ''}</p>
+              <p className="text-xs text-gray-700">{c.representative}</p>
+            </div>
+          ))}
         </div>
       </div>
     );

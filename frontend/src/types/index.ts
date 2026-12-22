@@ -221,6 +221,14 @@ export interface QuizResult {
   results: QuizQuestionResult[];
 }
 
+export interface QuestionCluster {
+  representative: string;
+  size: number;
+  unanswered: number;
+  upvotes: number;
+  questions: Array<{ id: string; content: string; answered: boolean }>;
+}
+
 export interface TeachingInsights {
   summary: string;
   recommendations: Array<{ topic: string; issue: string; action: string }>;
