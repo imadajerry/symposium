@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
-import { AlertTriangle, BookOpen, Check, FileText, Loader, RefreshCw, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, FileText, Loader, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
@@ -15,6 +15,7 @@ const CourseViewer: React.FC = () => {
     syllabi,
     materials,
     approveGeneratedContent,
+    rejectGeneratedContent,
     removeCourse,
     regenerateSyllabus,
   } = useData();
@@ -191,19 +192,30 @@ const CourseViewer: React.FC = () => {
                               ? 'bg-emerald-100 text-emerald-700'
                               : content.status === 'ready_for_review'
                               ? 'bg-amber-100 text-amber-700'
+                              : content.status === 'rejected'
+                              ? 'bg-red-100 text-red-700'
                               : 'bg-gray-100 text-gray-600'
                           )}
                         >
                           {content.status.replaceAll('_', ' ')}
                         </span>
                         {content.status === 'ready_for_review' && canManageCourses && (
-                          <button
-                            onClick={() => approveGeneratedContent(content.id)}
-                            className="text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-green-100 transition-colors"
-                          >
-                            <Check className="w-3 h-3" />
-                            Approve & Publish
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => rejectGeneratedContent(content.id)}
+                              className="text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-red-100 transition-colors"
+                            >
+                              <X className="w-3 h-3" />
+                              Reject
+                            </button>
+                            <button
+                              onClick={() => approveGeneratedContent(content.id)}
+                              className="text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-green-100 transition-colors"
+                            >
+                              <Check className="w-3 h-3" />
+                              Approve & Publish
+                            </button>
+                          </div>
                         )}
                       </div>
                       <GeneratedContentViewer contentJson={content.contentJson} />
