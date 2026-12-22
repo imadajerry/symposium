@@ -11,7 +11,7 @@ import {
 } from '../../components';
 import { NAV, SubjectNav } from '../../components/layout';
 import type { NavId } from '../../components/layout';
-import { Alert, Spinner, Tabs } from '../../components/ui';
+import { Alert, Spinner, Tabs, ThemeToggle } from '../../components/ui';
 import { useAuth, useData } from '../../context';
 
 interface DashboardProps {
@@ -46,6 +46,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
       <main className="flex-1 min-w-0 px-4 md:px-8 py-6 flex flex-col gap-5">
         {/* Small screens: the rail collapses into a subject picker and tabs. */}
         <div className="lg:hidden flex flex-col gap-3">
+          <div className="flex items-center gap-2">
           <select
             aria-label="Subject"
             value={activeCourseId ?? ''}
@@ -54,6 +55,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
           >
             {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
+          <ThemeToggle />
+          </div>
           <Tabs items={NAV.map(({ id, label }) => ({ id, label }))} value={activeTab} onChange={setActiveTab} />
         </div>
 
@@ -73,9 +76,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
       {/* AI assistant, docked on the right on large screens */}
       {aiOpen && (
         <aside aria-label="AI assistant" className="hidden xl:flex w-[340px] shrink-0 border-l-ui border-line bg-canvas h-screen sticky top-0 flex-col">
-          <div className="p-3 overflow-y-auto">
-            <LlmDialog pageContext={pageContext} onClose={() => setAiOpen(false)} />
-          </div>
+          <LlmDialog docked pageContext={pageContext} onClose={() => setAiOpen(false)} />
         </aside>
       )}
       {/* Below xl the assistant is a floating launcher, as before. */}

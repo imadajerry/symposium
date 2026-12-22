@@ -4,7 +4,7 @@ import { Bot, LogOut, Plus, Shield } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import { NAV } from './nav';
 import type { NavId } from './nav';
-import { Avatar, Logo, toneClass, toneForIndex } from '../ui';
+import { Avatar, Logo, ThemeToggle, toneClass, toneForIndex } from '../ui';
 
 const initials = (title: string) =>
   title.split(/\s+/).filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
@@ -110,6 +110,7 @@ export const SubjectNav: React.FC<ShellProps> = ({ active, onNavigate, badges = 
             <p className="text-sm font-semibold truncate">{user?.name}</p>
             <p className="text-xs text-ink-subtle capitalize">{user?.role}</p>
           </div>
+          <ThemeToggle />
           <button onClick={logout} aria-label="Log out" title="Log out" className="p-1.5 rounded-ctl text-ink-muted hover:bg-surface-muted hover:text-ink"><LogOut className="w-4 h-4" /></button>
         </div>
       </aside>

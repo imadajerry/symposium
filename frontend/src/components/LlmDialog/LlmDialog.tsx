@@ -9,9 +9,11 @@ import { LlmChatWorkspaceModal } from './LlmChatWorkspaceModal';
 interface LlmDialogProps {
   pageContext?: string;
   onClose?: () => void;
+  /** Fill the parent's height (right-hand dock) instead of rendering as a compact card. */
+  docked?: boolean;
 }
 
-const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
+const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = false }) => {
   const { conversations, startLlmConversation, sendConversationMessage, streamingReply } = useData();
   const [draft, setDraft] = useState('');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -114,7 +116,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
   ];
 
   return (
-    <div className="glass-panel p-4 flex flex-col hover:shadow-md transition-shadow duration-300">
+    <div className={docked ? 'flex flex-col h-full min-h-0 p-4' : 'glass-panel p-4 flex flex-col'}>
       {/* Header bar with Maximize button */}
       <div className="flex items-center justify-between mb-3 border-b border-line pb-2">
         <h3 className="font-bold text-ink flex items-center gap-1.5 text-xs uppercase tracking-wider">
@@ -142,7 +144,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
       </div>
 
       {/* Message List */}
-      <div className="max-h-56 overflow-y-auto space-y-3 mb-3 text-sm pr-1">
+      <div className={docked ? 'flex-1 min-h-0 overflow-y-auto space-y-3 mb-3 text-sm pr-1' : 'max-h-56 overflow-y-auto space-y-3 mb-3 text-sm pr-1'}>
         {displayMessages.length ? (
           <>
             {displayMessages.map((message) => {
