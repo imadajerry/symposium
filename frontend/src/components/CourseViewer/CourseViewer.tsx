@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
-import { AlertTriangle, BookOpen, Check, FileText, Loader, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, FileText, Loader, RefreshCw, Trash2, Users } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
@@ -16,11 +16,23 @@ const CourseViewer: React.FC = () => {
     materials,
     approveGeneratedContent,
     removeCourse,
+    regenerateSyllabus,
   } = useData();
   const activeCourse = courses.find((c) => c.id === activeCourseId);
   const [showEnrollmentModal, setShowEnrollmentModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [retrying, setRetrying] = useState<string | null>(null);
+
+  const handleRetry = async (syllabusId: string) => {
+    if (!activeCourse) return;
+    setRetrying(syllabusId);
+    try {
+      await regenerateSyllabus(activeCourse.id, syllabusId);
+    } finally {
+      setRetrying(null);
+    }
+  };
 
   const handleDeleteCourse = async () => {
     if (!activeCourse) return;
@@ -140,6 +152,17 @@ const CourseViewer: React.FC = () => {
                         <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded px-2 py-1">
                           {syllabus.errorMessage}
                         </p>
+                      )}
+                      {syllabus.status === 'failed' && canManageCourses && (
+                        <button
+                          type="button"
+                          onClick={() => handleRetry(syllabus.id)}
+                          disabled={retrying === syllabus.id}
+                          className="self-start inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                        >
+                          <RefreshCw className={classNames('w-3.5 h-3.5', retrying === syllabus.id && 'animate-spin')} />
+                          Retry generation
+                        </button>
                       )}
                       {syllabus.charCount !== undefined && syllabus.charCount > 0 && (
                         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-0.5">
