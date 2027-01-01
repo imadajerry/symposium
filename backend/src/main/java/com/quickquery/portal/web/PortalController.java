@@ -51,9 +51,12 @@ public class PortalController {
   private final QuizService quizService;
   private final QuizRepository quizRepository;
   private final GenerationJobRepository jobs;
+  private final com.quickquery.portal.data.NoticeRepository notices;
 
   public PortalController(PortalRepository repository, FileStorageService fileStorage, OllamaService ollama, ContentGenerationService contentGeneration, RetrievalService retrieval,
-      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings) {
+      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings,
+      com.quickquery.portal.data.NoticeRepository notices) {
+    this.notices = notices;
     this.embeddings = embeddings;
     this.jobs = jobs;
     this.quizService = quizService;
@@ -310,7 +313,10 @@ public class PortalController {
   public Reply reply(@AuthenticationPrincipal ApiUser user, @PathVariable UUID questionId, @Valid @RequestBody CreateTextRequest request) {
     UUID subjectId = repository.findQuestionSubjectId(questionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     requireSubjectAccess(user, subjectId);
-    return repository.addReply(questionId, user.id(), request.content());
+    Reply reply = repository.addReply(questionId, user.id(), request.content());
+    notices.questionAuthor(questionId).filter(asker -> !asker.equals(user.id()))
+        .ifPresent(asker -> notices.alertUser(asker, subjectId, "answer", "Your question has an answer"));
+    return reply;
   }
 
   @GetMapping("/subjects/{subjectId}/conversations")

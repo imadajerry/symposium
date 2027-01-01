@@ -5,6 +5,7 @@ import { useAuth } from '../../context';
 import { NAV } from './nav';
 import type { NavId } from './nav';
 import { Avatar, Logo, ThemeToggle } from '../ui';
+import { AlertBell } from '../Notices';
 
 interface TopBarProps {
   /** Title of the open subject. Undefined on the home screen, where the menu is hidden. */
@@ -34,6 +35,7 @@ const TopBar: React.FC<TopBarProps> = ({ subjectTitle, active, onNavigate, onHom
           <button onClick={onToggleAi} className="inline-flex items-center gap-2 h-9 px-3 rounded-ctl border-ui border-line bg-surface text-sm font-semibold hover:bg-surface-muted">
             <Bot className="w-4 h-4" /><span className="hidden sm:inline">Ask AI</span>
           </button>
+          <AlertBell />
           <ThemeToggle />
           {user?.role === 'admin' && onAdminClick && (
             <button onClick={onAdminClick} aria-label="Admin" title="Admin" className="p-1.5 rounded-ctl text-ink-muted hover:bg-surface-muted hover:text-ink"><Shield className="w-4 h-4" /></button>
