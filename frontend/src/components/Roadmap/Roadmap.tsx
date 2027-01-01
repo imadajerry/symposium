@@ -118,16 +118,18 @@ const UnitBlock: React.FC<{
     </button>
     {open && (
       <ol className="relative pl-10 mt-1">
-        <span aria-hidden className="absolute left-[13px] top-3 bottom-8 w-[3px] rounded bg-line" />
-        {unit.topics.map((item) => {
+        {unit.topics.map((item, index) => {
           const signal = signalFor(item.topic);
           const isSelected = item.topic.id === selectedId;
           return (
-            <li key={item.topic.id} className="relative mb-3">
+            <li key={item.topic.id} className="relative mb-3 last:mb-0">
+              {/* Path segments meet at the dot, so the line starts at the first topic and stops at the last. */}
+              {index > 0 && <span aria-hidden className="absolute -left-[28.5px] top-0 h-1/2 w-[3px] bg-line" />}
+              {index < unit.topics.length - 1 && <span aria-hidden className="absolute -left-[28.5px] top-1/2 -bottom-3 w-[3px] bg-line" />}
               <span
                 aria-hidden
                 className={classNames(
-                  'absolute -left-[37px] top-3.5 w-5 h-5 rounded-full border-ui border-line',
+                  'absolute -left-[37px] top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full border-ui border-line',
                   dotClass(item.status, signal),
                   item.status === 'next' && 'ring-4 ring-accent/30',
                 )}
