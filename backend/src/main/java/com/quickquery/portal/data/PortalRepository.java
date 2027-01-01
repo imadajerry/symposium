@@ -330,8 +330,16 @@ public class PortalRepository {
         String.class, generatedContentId);
     if (contentJson == null || contentJson.isBlank()) return 0;
 
-    // Clear existing topics from this generated_content row before re-populating
-    jdbc.update("delete from syllabus_topics where generated_content_id = ?", generatedContentId);
+    // Sync rather than wipe: a topic that is kept (same module and name) keeps its id, so a teacher's
+    // "covered on" date and students' ratings survive an edit of the content.
+    record Existing(UUID id, String module, String name) {}
+    java.util.Map<String, java.util.ArrayDeque<UUID>> existing = new java.util.HashMap<>();
+    for (Existing e : jdbc.query(
+        "select id, module_title, topic_name from syllabus_topics where generated_content_id = ?",
+        (rs, n) -> new Existing(rs.getObject("id", UUID.class), rs.getString("module_title"), rs.getString("topic_name")),
+        generatedContentId)) {
+      existing.computeIfAbsent(String.valueOf(e.module()) + '\u0000' + e.name(), k -> new java.util.ArrayDeque<>()).add(e.id());
+    }
 
     int count = 0;
     try {
@@ -346,14 +354,23 @@ public class PortalRepository {
             for (JsonNode topic : topics) {
               String topicName = topic.isTextual() ? topic.asText() : topic.toString();
               if (topicName == null || topicName.isBlank()) continue;
-              jdbc.update("""
-                  insert into syllabus_topics (subject_id, generated_content_id, module_title, topic_name, sort_order)
-                  values (?, ?, ?, ?, ?)
-                  """, subjectId, generatedContentId, moduleTitle, topicName, sortBase++);
+              var keep = existing.get(String.valueOf(moduleTitle) + '\u0000' + topicName);
+              if (keep != null && !keep.isEmpty()) {
+                jdbc.update("update syllabus_topics set sort_order = ? where id = ?", sortBase++, keep.poll());
+              } else {
+                jdbc.update("""
+                    insert into syllabus_topics (subject_id, generated_content_id, module_title, topic_name, sort_order)
+                    values (?, ?, ?, ?, ?)
+                    """, subjectId, generatedContentId, moduleTitle, topicName, sortBase++);
+              }
               count++;
             }
           }
         }
+      }
+      // Only topics that are no longer in the content are removed.
+      for (var leftover : existing.values()) {
+        for (UUID id : leftover) jdbc.update("delete from syllabus_topics where id = ?", id);
       }
     } catch (Exception e) {
       log.warn("Failed to parse content_json for syllabus_topics population (contentId={}): {}", generatedContentId, e.getMessage());

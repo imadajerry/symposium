@@ -163,7 +163,7 @@ export const api = {
   syllabi: (subjectId: string) => request<Syllabus[]>(`/subjects/${subjectId}/syllabi`),
   materials: (subjectId: string) => request<Material[]>(`/subjects/${subjectId}/materials`),
   generatedContent: (subjectId: string) => request<GeneratedContent[]>(`/subjects/${subjectId}/generated-content`),
-  updateGeneratedContent: (contentId: string, status: string, contentJson?: string) =>
+  updateGeneratedContent: (contentId: string, status: string | undefined, contentJson?: string) =>
     request<GeneratedContent>(`/generated-content/${contentId}`, {
       method: 'PUT',
       body: JSON.stringify({ status, contentJson }),
@@ -282,6 +282,23 @@ export const api = {
   myUnderstanding: (subjectId: string) => request<UnderstandingEntry[]>(`/subjects/${subjectId}/understanding/me`),
   understandingAnalytics: (subjectId: string) =>
     request<UnderstandingAnalytics>(`/subjects/${subjectId}/analytics/understanding`),
+  /** Downloads a teacher CSV export (needs the sign-in header, so it can't be a plain link). */
+  downloadExport: async (subjectId: string, kind: 'quiz-results' | 'understanding') => {
+    const token = tokenStore.get();
+    const response = await fetch(`${config.apiUrl}/subjects/${subjectId}/export/${kind}.csv`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) throw new Error(await errorMessage(response));
+    const match = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = match?.[1] ?? `${kind}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
   teachingInsights: (subjectId: string) =>
     request<TeachingInsights>(`/subjects/${subjectId}/analytics/insights`, { method: 'POST' }),
   questionClusters: (subjectId: string) =>

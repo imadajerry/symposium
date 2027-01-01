@@ -175,6 +175,14 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     if (activeCourseId) setGeneratedContent(await api.generatedContent(activeCourseId));
   };
 
+  const editGeneratedContent = async (contentId: string, contentJson: string) => {
+    await api.updateGeneratedContent(contentId, undefined, contentJson);
+    if (activeCourseId) {
+      setGeneratedContent(await api.generatedContent(activeCourseId));
+      setSyllabusTopics(await api.syllabusTopics(activeCourseId));
+    }
+  };
+
   /** Improvement 2: teacher marks a topic as covered. */
   const coverTopic = async (subjectId: string, topicId: string, coveredOn?: string) => {
     const updated = await api.coverTopic(subjectId, topicId, coveredOn);
@@ -275,6 +283,7 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     syllabusTopics,
     coverTopic,
     rejectGeneratedContent,
+    editGeneratedContent,
     regenerateSyllabus,
     activeCourseId,
     setActiveCourseId,
