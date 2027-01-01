@@ -1,7 +1,7 @@
 // Shared UI primitives. Build new screens from these instead of ad-hoc Tailwind.
 export { Button } from './Button';
 export { Card, CardHeader } from './Card';
-export { Input, Textarea, Field } from './Field';
+export { Input, Textarea, Select, Field } from './Field';
 export { Badge } from './Badge';
 export { Alert } from './Alert';
 export { Avatar } from './Avatar';

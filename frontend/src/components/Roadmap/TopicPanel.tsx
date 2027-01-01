@@ -14,7 +14,7 @@ interface TopicPanelProps {
   onClose: () => void;
   onAskAi: (topicName: string) => void;
   onOpenMaterials: () => void;
-  onOpenInsights: () => void;
+  onOpenInsights: (topicId?: string) => void;
 }
 
 const STATUS_LABEL = { done: 'Taught', next: 'Up next in class', todo: 'Not taught yet' } as const;
@@ -39,7 +39,7 @@ const TopicPanel: React.FC<TopicPanelProps> = ({ item, signal, explicit, onClose
     canManageCourses && status !== 'done' && activeCourseId ? (
       <Button icon={<CheckCircle2 className="w-4 h-4" />} onClick={() => coverTopic(activeCourseId, topic.id)}>Mark as covered</Button>
     ) : !canManageCourses && status !== 'todo' ? (
-      <Button icon={<LineChart className="w-4 h-4" />} onClick={onOpenInsights}>{signal ? 'Update my rating' : 'Rate this topic'}</Button>
+      <Button icon={<LineChart className="w-4 h-4" />} onClick={() => onOpenInsights(topic.id)}>{signal ? 'Update my rating' : 'Rate this topic'}</Button>
     ) : null;
 
   const link = 'text-sm font-semibold text-ink-muted hover:text-ink underline underline-offset-4 decoration-line/50';

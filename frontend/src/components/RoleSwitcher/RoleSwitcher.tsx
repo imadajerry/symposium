@@ -17,8 +17,8 @@ const RoleSwitcher: React.FC = () => {
           className={classNames(
             'px-3 py-1 rounded-md text-sm capitalize transition-all cursor-default',
             currentUser.role === role
-              ? 'bg-blue-500 text-white shadow-md'
-              : 'text-gray-400'
+              ? 'bg-accent text-black shadow-md'
+              : 'text-ink-subtle'
           )}
         >
           {role}

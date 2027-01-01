@@ -21,8 +21,8 @@ interface EnrollmentModalProps {
 
 const ROLE_COLORS: Record<string, string> = {
   student: 'bg-brand-50 text-brand-600',
-  teacher: 'bg-emerald-100 text-emerald-700',
-  admin: 'bg-purple-100 text-purple-700',
+  teacher: 'bg-success-soft text-success',
+  admin: 'bg-brand-50 text-brand-600',
 };
 
 const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) => {
@@ -137,8 +137,8 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
             className={classNames(
               'mx-6 mt-4 px-4 py-2.5 rounded-lg text-sm font-medium transition-all shrink-0',
               feedback.type === 'success'
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                : 'bg-red-50 text-red-700 border border-red-200'
+                ? 'bg-success-soft text-success border border-success/30'
+                : 'bg-danger-soft text-danger border border-danger/30'
             )}
           >
             {feedback.message}
@@ -157,7 +157,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
               className={classNames(
                 'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all',
                 tab === key
-                  ? 'bg-brand-600 text-white shadow-md'
+                  ? 'bg-accent text-black shadow-md'
                   : 'text-ink-muted hover:bg-surface-muted'
               )}
             >
@@ -167,7 +167,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                 <span
                   className={classNames(
                     'text-xs px-1.5 py-0.5 rounded-full font-semibold',
-                    tab === key ? 'bg-surface text-white' : 'bg-gray-200 text-ink-muted'
+                    tab === key ? 'bg-line text-canvas' : 'bg-surface-muted text-ink-muted'
                   )}
                 >
                   {count}
@@ -214,7 +214,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                   <button
                     onClick={() => handleUnenroll(member)}
                     disabled={actionLoading === member.id}
-                    className="p-1.5 text-ink-subtle hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 shrink-0"
+                    className="p-1.5 text-ink-subtle hover:text-danger hover:bg-danger-soft rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 shrink-0"
                     title={`Remove ${member.name}`}
                   >
                     {actionLoading === member.id ? (
@@ -276,7 +276,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                         {user.role}
                       </span>
                       {alreadyEnrolled ? (
-                        <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium shrink-0 px-2">
+                        <span className="flex items-center gap-1 text-xs text-success font-medium shrink-0 px-2">
                           <UserCheck className="w-4 h-4" />
                           Enrolled
                         </span>
@@ -284,7 +284,7 @@ const EnrollmentModal: React.FC<EnrollmentModalProps> = ({ course, onClose }) =>
                         <button
                           onClick={() => handleEnroll(user)}
                           disabled={actionLoading === user.id}
-                          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-colors disabled:opacity-60 shrink-0"
+                          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-accent text-black hover:bg-brand-700 transition-colors disabled:opacity-60 shrink-0"
                         >
                           {actionLoading === user.id ? (
                             <Loader className="w-3.5 h-3.5 animate-spin" />

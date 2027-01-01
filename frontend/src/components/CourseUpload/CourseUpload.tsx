@@ -159,7 +159,7 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
                   className={classNames(
                     'p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all',
                     uploadType === type
-                      ? 'border-blue-500 bg-brand-50 text-brand-600'
+                      ? 'border-brand-500 bg-brand-50 text-brand-600'
                       : 'border-line hover:border-line text-ink-muted'
                   )}
                 >
@@ -203,12 +203,12 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
                 className={classNames(
                   'w-full p-8 border-2 border-dashed rounded-xl transition-all',
                   uploadedFile
-                    ? 'border-green-400 bg-green-50'
-                    : 'border-line hover:border-blue-400 hover:bg-brand-50'
+                    ? 'border-success/30 bg-success-soft'
+                    : 'border-line hover:border-brand-500 hover:bg-brand-50'
                 )}
               >
                 {uploadedFile ? (
-                  <div className="flex items-center justify-center gap-3 text-green-700">
+                  <div className="flex items-center justify-center gap-3 text-success">
                     <Check className="w-6 h-6" />
                     <span className="font-medium">{uploadedFile.name}</span>
                   </div>

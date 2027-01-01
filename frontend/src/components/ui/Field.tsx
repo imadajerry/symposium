@@ -15,6 +15,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 );
 Textarea.displayName = 'Textarea';
 
+export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
+  ({ className, ...rest }, ref) => <select ref={ref} className={classNames(control, 'h-10', className)} {...rest} />,
+);
+Select.displayName = 'Select';
+
 interface FieldProps {
   label: string;
   hint?: string;

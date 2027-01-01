@@ -182,11 +182,11 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-surface-muted backdrop-blur-md animate-fade-in">
       <div className="w-full max-w-6xl h-[85vh] bg-surface rounded-2xl shadow-2xl flex border border-line overflow-hidden glass-panel">
         
         {/* Sidebar: LLM Conversations list */}
-        <div className="w-72 border-r border-line flex flex-col bg-slate-50/70 shrink-0">
+        <div className="w-72 border-r border-line flex flex-col bg-surface-muted shrink-0">
           <div className="p-4 border-b border-line flex items-center justify-between">
             <span className="font-bold text-ink flex items-center gap-1.5 text-sm">
               <Bot className="w-4 h-4 text-brand-600" />
@@ -220,16 +220,16 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                     }}
                     className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-2.5 ${
                       isActive
-                        ? 'bg-brand-600 text-white shadow-md shadow-blue-200/50'
-                        : 'hover:bg-slate-100 text-ink-muted'
+                        ? 'bg-accent text-black'
+                        : 'hover:bg-surface-muted text-ink-muted'
                     }`}
                   >
-                    <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-white' : 'text-brand-600'}`} />
+                    <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-black' : 'text-brand-600'}`} />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-xs truncate">
                         {conv.title || 'Untitled Chat'}
                       </p>
-                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-blue-100' : 'text-ink-subtle'}`}>
+                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-brand-600' : 'text-ink-subtle'}`}>
                         {lastMsg}
                       </p>
                     </div>
@@ -248,10 +248,10 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
         {/* Main Work Area */}
         <div className="flex-1 flex flex-col bg-surface">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-slate-50/40">
+          <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-muted">
             <div>
               <h3 className="font-bold text-ink text-sm flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+                <Sparkles className="w-4 h-4 text-warning animate-pulse" />
                 {activeConversation ? activeConversation.title : 'New AI Learning Session'}
               </h3>
               <p className="text-xs text-ink-subtle">
@@ -260,7 +260,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-red-50 text-ink-subtle hover:text-red-600 rounded-lg transition-colors"
+              className="p-1.5 hover:bg-danger-soft text-ink-subtle hover:text-danger rounded-lg transition-colors"
               title="Close Workspace"
             >
               <X className="w-5 h-5" />
@@ -268,12 +268,12 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
           </div>
 
           {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-slate-50/30">
+          <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-surface-muted">
             {displayMessages.length === 0 ? (
               /* Welcome Interface */
               <div className="h-full flex flex-col items-center justify-center max-w-xl mx-auto text-center space-y-6 animate-fade-in py-8">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-200/40">
-                  <Bot className="w-9 h-9 text-white animate-bounce" />
+                <div className="w-16 h-16 rounded-2xl bg-accent text-black flex items-center justify-center">
+                  <Bot className="w-9 h-9 animate-bounce" />
                 </div>
                 <div className="space-y-2">
                   <h2 className="text-lg font-bold text-ink">
@@ -292,9 +292,9 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                       <button
                         key={idx}
                         onClick={() => handleSend(p.text)}
-                        className="p-4 text-left bg-surface border border-line rounded-xl hover:border-blue-400 hover:shadow-md hover:translate-y-[-1px] transition-all group"
+                        className="p-4 text-left bg-surface border border-line rounded-xl hover:border-brand-500 hover:shadow-md hover:translate-y-[-1px] transition-all group"
                       >
-                        <div className="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600 mb-2 group-hover:bg-brand-600 group-hover:text-white transition-colors">
+                        <div className="w-8 h-8 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600 mb-2 group-hover:bg-accent group-hover:text-white transition-colors">
                           <Icon className="w-4 h-4" />
                         </div>
                         <span className="text-xs font-bold text-ink block">{p.label}</span>
@@ -318,8 +318,8 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                     >
                       {/* Avatar for AI */}
                       {isLlm && (
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md">
-                          <Bot className="w-4.5 h-4.5 text-white" />
+                        <div className="w-8 h-8 rounded-lg bg-accent text-black flex items-center justify-center shrink-0">
+                          <Bot className="w-4.5 h-4.5" />
                         </div>
                       )}
 
@@ -338,7 +338,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                           className={`rounded-2xl p-4 shadow-sm border ${
                             isLlm
                               ? 'bg-surface border-line text-ink rounded-tl-none'
-                              : 'bg-gradient-to-br from-blue-600 to-indigo-600 border-blue-600 text-white rounded-tr-none'
+                              : 'bg-accent border-line text-black rounded-tr-none'
                           }`}
                         >
                           {isLlm ? (
@@ -362,8 +362,8 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                 {/* AI Thinking Animation */}
                 {isWaiting && !(streamingReply?.text) && (
                   <div className="flex gap-3 justify-start">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md animate-pulse">
-                      <Bot className="w-4.5 h-4.5 text-white" />
+                    <div className="w-8 h-8 rounded-lg bg-accent text-black flex items-center justify-center shrink-0 animate-pulse">
+                      <Bot className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex flex-col items-start max-w-[85%]">
                       <span className="text-[10px] font-semibold text-ink-subtle mb-1 px-1">
@@ -399,9 +399,9 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                     key={idx}
                     onClick={() => handleSend(p.text)}
                     disabled={isWaiting}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-brand-50 text-slate-600 hover:text-brand-600 rounded-full border border-line hover:border-line text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 hover:translate-y-[-1px]"
+                    className="px-3 py-1.5 bg-surface-muted hover:bg-brand-50 text-ink-muted hover:text-brand-600 rounded-full border border-line hover:border-line text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 hover:translate-y-[-1px]"
                   >
-                    <Icon className="w-3.5 h-3.5 shrink-0 text-blue-400" />
+                    <Icon className="w-3.5 h-3.5 shrink-0 text-brand-600" />
                     {p.label}
                   </button>
                 );
@@ -409,12 +409,12 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
             </div>
 
             {error && (
-              <div className="max-w-4xl mx-auto w-full mb-2 px-4 py-2.5 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-sm text-red-600">
+              <div className="max-w-4xl mx-auto w-full mb-2 px-4 py-2.5 bg-danger-soft border border-danger/30 rounded-xl flex items-center justify-between text-sm text-danger">
                 <span className="flex items-center gap-2">
                   <X className="w-4 h-4" />
                   {error}
                 </span>
-                <button onClick={() => setError(null)} className="hover:text-red-800">
+                <button onClick={() => setError(null)} className="hover:text-danger">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -431,13 +431,13 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
                   placeholder="Ask the AI Tutor (Shift+Enter for new line, Enter to send)..."
                   disabled={isWaiting}
                   rows={2}
-                  className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-line focus:border-blue-500 focus:bg-surface rounded-xl outline-none resize-none text-sm transition-all focus:shadow-md max-h-32"
+                  className="w-full pl-4 pr-12 py-3 bg-surface-muted border border-line focus:border-brand-500 focus:bg-surface rounded-xl outline-none resize-none text-sm transition-all focus:shadow-md max-h-32"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isWaiting || !draft.trim()}
-                className="btn-primary px-5 self-end h-[46px] rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20"
+                className="btn-primary px-5 self-end h-[46px] rounded-xl flex items-center justify-center gap-1.5"
               >
                 {isWaiting ? (
                   <Loader className="w-4 h-4 animate-spin" />

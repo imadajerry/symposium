@@ -115,8 +115,9 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Legacy class names. Components not yet migrated to src/components/ui keep
- * working, restyled through the tokens above. Remove once nothing uses them.
+ * Legacy class names, still used by the upload, enrolment, quiz and chat
+ * dialogs. They are restyled through the tokens above. Move those dialogs to
+ * src/components/ui (Modal, Button, Input) and delete this block.
  * ------------------------------------------------------------------------- */
 @layer components {
   .glass-panel {
@@ -124,6 +125,9 @@
   }
   .btn-primary {
     @apply bg-accent text-black font-semibold px-4 py-2 rounded-ctl border-ui border-line shadow-btn transition active:translate-x-px active:translate-y-px active:shadow-none disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply bg-surface text-ink font-semibold px-4 py-2 rounded-ctl border-ui border-line shadow-btn disabled:opacity-60 disabled:cursor-not-allowed;
   }
   .input-glass {
     @apply w-full bg-surface border-ui border-line rounded-ctl px-3 py-2 text-sm text-ink placeholder:text-ink-subtle outline-none transition focus:shadow-btn;

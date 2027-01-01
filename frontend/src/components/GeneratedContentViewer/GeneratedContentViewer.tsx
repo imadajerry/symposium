@@ -56,16 +56,16 @@ interface ModuleView {
 }
 
 const MODULE_COLORS = [
-  'bg-brand-600',
-  'bg-brand-600',
-  'bg-violet-500',
-  'bg-fuchsia-500',
-  'bg-rose-500',
-  'bg-amber-500',
-  'bg-emerald-500',
-  'bg-teal-500',
-  'bg-sky-500',
-  'bg-slate-500',
+  'bg-accent',
+  'bg-accent',
+  'bg-accent',
+  'bg-accent',
+  'bg-coral',
+  'bg-accent',
+  'bg-mint',
+  'bg-mint',
+  'bg-accent',
+  'bg-surface-muted',
 ];
 
 function normalizeToString(val: unknown): string {
@@ -133,7 +133,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   while (idx !== -1) {
     if (idx > pos) parts.push(text.slice(pos, idx));
     parts.push(
-      <mark key={idx} className="bg-yellow-200/80 text-ink rounded px-0.5">
+      <mark key={idx} className="bg-warning-soft text-ink rounded px-0.5">
         {text.slice(idx, idx + query.length)}
       </mark>
     );
@@ -147,10 +147,10 @@ function Highlight({ text, query }: { text: string; query: string }) {
 function difficultyClass(difficulty: string): string {
   const d = difficulty.toLowerCase();
   if (d.startsWith('intro') || d.startsWith('begin') || d.startsWith('basic')) {
-    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    return 'bg-success-soft text-success border-success/30';
   }
-  if (d.startsWith('adv')) return 'bg-rose-50 text-rose-700 border-rose-200';
-  return 'bg-amber-50 text-amber-700 border-amber-200';
+  if (d.startsWith('adv')) return 'bg-danger-soft text-danger border-danger/30';
+  return 'bg-warning-soft text-warning border-warning/30';
 }
 
 function SectionLabel({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
@@ -213,7 +213,7 @@ function ModuleCard({
         aria-expanded={open}
         className="w-full flex items-start gap-3 px-4 py-3.5 hover:bg-surface-muted transition-colors text-left"
       >
-        <div className={classNames('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white', color)}>
+        <div className={classNames('w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-black', color)}>
           <span className="text-sm font-bold">{index + 1}</span>
         </div>
         <div className="flex-1 min-w-0">
@@ -278,7 +278,7 @@ function ModuleCard({
             {module.objectives.length > 0 && (
               <div>
                 <SectionLabel icon={Target}>Learning objectives</SectionLabel>
-                <BulletList items={module.objectives} color="bg-emerald-500" query={query} />
+                <BulletList items={module.objectives} color="bg-mint" query={query} />
               </div>
             )}
           </div>
@@ -299,7 +299,7 @@ function ModuleCard({
           {module.resources.length > 0 && (
             <div>
               <SectionLabel icon={Library}>Suggested resources</SectionLabel>
-              <BulletList items={module.resources} color="bg-amber-500" query={query} />
+              <BulletList items={module.resources} color="bg-accent" query={query} />
             </div>
           )}
         </div>
@@ -390,10 +390,10 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
   if (modules.length === 0) {
     return (
       <div className="space-y-3">
-        <LegacyList label="Topics covered" icon={BookOpen} items={legacyTopics} color="bg-brand-600" />
-        <LegacyList label="Learning objectives" icon={Target} items={legacyObjectives} color="bg-emerald-500" />
-        <LegacyList label="Summary" icon={ClipboardList} items={legacySummaries} color="bg-purple-500" />
-        <LegacyList label="Suggested study content" icon={ListChecks} items={legacyStudy} color="bg-amber-500" />
+        <LegacyList label="Topics covered" icon={BookOpen} items={legacyTopics} color="bg-accent" />
+        <LegacyList label="Learning objectives" icon={Target} items={legacyObjectives} color="bg-mint" />
+        <LegacyList label="Summary" icon={ClipboardList} items={legacySummaries} color="bg-accent" />
+        <LegacyList label="Suggested study content" icon={ListChecks} items={legacyStudy} color="bg-accent" />
       </div>
     );
   }
@@ -415,7 +415,7 @@ const GeneratedContentViewer: React.FC<Props> = ({ contentJson }) => {
   return (
     <div className="space-y-4">
       {/* Course overview */}
-      <div className="rounded-xl border border-line bg-gradient-to-br from-slate-50 to-blue-50/60 p-4 space-y-3">
+      <div className="rounded-xl border border-line bg-surface-muted p-4 space-y-3">
         {courseTitle && (
           <h4 className="text-base md:text-lg font-bold text-ink flex items-center gap-2">
             <GraduationCap className="w-5 h-5 text-brand-600 shrink-0" />

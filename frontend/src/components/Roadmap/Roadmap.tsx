@@ -24,7 +24,7 @@ const attentionLabel = (signal?: TopicSignal) => (signal?.tone === 'danger' ? si
 interface RoadmapProps {
   onAskAi: (topicName: string) => void;
   onOpenMaterials: () => void;
-  onOpenInsights: () => void;
+  onOpenInsights: (topicId?: string) => void;
 }
 
 /** The subject home: the syllabus drawn as a path, grouped into foldable units, with the next step highlighted. */
