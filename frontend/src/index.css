@@ -42,6 +42,12 @@
   --tile-3: 255 226 154;
   --tile-4: 195 222 245;
 
+  /* Spacing scale for layout. Groups of things are separated by space, not by boxes. */
+  --space-stack: 0.75rem;    /* between related rows */
+  --space-group: 2rem;       /* between groups inside a section */
+  --space-section: 4.5rem;   /* between sections, e.g. roadmap units */
+  --space-page: 3.5rem;      /* page top and bottom */
+
   --bw: 2px;
   --shadow-card: 0 5px 0 0 rgb(30 42 38);
   --shadow-btn: 0 3px 0 0 rgb(30 42 38);

@@ -46,7 +46,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
         onToggleAi={() => setAiOpen((v) => !v)}
       />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-32">
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-page pb-40">
         {error && <Alert tone="error">{error}</Alert>}
 
         <div key={inSubject ? page : 'home'} className="animate-fade-in">

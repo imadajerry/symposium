@@ -24,7 +24,7 @@ const TopBar: React.FC<TopBarProps> = ({ subjectTitle, active, onNavigate, onHom
 
   return (
     <header className="sticky top-0 z-30 bg-canvas/95 backdrop-blur border-b-ui border-line/60">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-3">
         <button onClick={onHome} aria-label="All subjects" className="flex items-center gap-2 min-w-0">
           {subjectTitle ? <ChevronLeft className="w-5 h-5 text-ink-muted shrink-0" /> : null}
           <Logo showName={!subjectTitle} />
@@ -43,7 +43,7 @@ const TopBar: React.FC<TopBarProps> = ({ subjectTitle, active, onNavigate, onHom
         </div>
       </div>
       {subjectTitle && (
-        <nav aria-label="Subject" className="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto no-scrollbar">
+        <nav aria-label="Subject" className="max-w-6xl mx-auto px-5 sm:px-8 flex gap-1 overflow-x-auto no-scrollbar">
           {NAV.map((n) => {
             const isActive = n.id === active;
             const count = badges[n.id];
@@ -53,7 +53,7 @@ const TopBar: React.FC<TopBarProps> = ({ subjectTitle, active, onNavigate, onHom
                 onClick={() => onNavigate(n.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={classNames(
-                  'px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap border-b-[3px] -mb-px transition',
+                  'px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-[3px] -mb-px transition',
                   isActive ? 'border-brand-600 text-ink' : 'border-transparent text-ink-muted hover:text-ink',
                 )}
               >

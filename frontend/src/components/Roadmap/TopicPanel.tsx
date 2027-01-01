@@ -1,9 +1,9 @@
 import React from 'react';
 import classNames from 'classnames';
-import { Bot, CheckCircle2, FileText, LineChart, X } from 'lucide-react';
+import { CheckCircle2, LineChart, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import type { RoadmapTopic } from '../../utils/roadmap';
-import { Badge, Button } from '../ui';
+import { Button } from '../ui';
 import type { TopicSignal } from './useTopicSignals';
 
 interface TopicPanelProps {
@@ -19,7 +19,7 @@ interface TopicPanelProps {
 
 const STATUS_LABEL = { done: 'Taught', next: 'Up next in class', todo: 'Not taught yet' } as const;
 
-/** Details for one topic. A side panel on large screens, a bottom sheet on small ones. */
+/** One topic, one sentence, one main action. A side panel on large screens, a bottom sheet on small ones. */
 const TopicPanel: React.FC<TopicPanelProps> = ({ item, signal, explicit, onClose, onAskAi, onOpenMaterials, onOpenInsights }) => {
   const { canManageCourses } = useAuth();
   const { activeCourseId, coverTopic } = useData();
@@ -27,41 +27,44 @@ const TopicPanel: React.FC<TopicPanelProps> = ({ item, signal, explicit, onClose
 
   const headline = signal
     ? canManageCourses
-      ? `Class average ${signal.score.toFixed(1)} out of 5.`
-      : `You rated this "${signal.label}".`
+      ? `Class average ${signal.score.toFixed(1)} out of 5`
+      : `You rated this "${signal.label}"`
     : canManageCourses
-    ? 'No student ratings for this topic yet.'
+    ? 'No ratings yet'
     : status === 'todo'
-    ? 'Not taught yet, so there is nothing to rate.'
-    : 'You have not rated this topic yet.';
+    ? 'Nothing to rate until it is taught'
+    : 'You have not rated this yet';
+
+  const primary =
+    canManageCourses && status !== 'done' && activeCourseId ? (
+      <Button icon={<CheckCircle2 className="w-4 h-4" />} onClick={() => coverTopic(activeCourseId, topic.id)}>Mark as covered</Button>
+    ) : !canManageCourses && status !== 'todo' ? (
+      <Button icon={<LineChart className="w-4 h-4" />} onClick={onOpenInsights}>{signal ? 'Update my rating' : 'Rate this topic'}</Button>
+    ) : null;
+
+  const link = 'text-sm font-semibold text-ink-muted hover:text-ink underline underline-offset-4 decoration-line/50';
 
   return (
     <aside
       aria-label="Topic details"
       className={classNames(
-        'bg-surface border-ui border-line shadow-card p-6 rounded-card',
-        'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:rounded-b-none max-lg:max-h-[80vh] max-lg:overflow-y-auto max-lg:shadow-pop',
+        'bg-surface border-ui border-line shadow-card p-8 rounded-card',
+        'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:rounded-b-none max-lg:max-h-[80vh] max-lg:overflow-y-auto max-lg:shadow-pop max-lg:p-6 max-lg:pb-8',
         explicit ? 'block' : 'hidden lg:block',
-        'lg:sticky lg:top-24 lg:self-start',
+        'lg:sticky lg:top-28 lg:self-start',
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <Badge tone={status === 'done' ? 'success' : status === 'next' ? 'warning' : 'neutral'}>{STATUS_LABEL[status]}</Badge>
-        <button onClick={onClose} aria-label="Close details" className="lg:hidden p-1 text-ink-muted"><X className="w-5 h-5" /></button>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-sm text-ink-subtle">{STATUS_LABEL[status]}</p>
+        <button onClick={onClose} aria-label="Close details" className="lg:hidden -mt-1 p-1 text-ink-muted"><X className="w-5 h-5" /></button>
       </div>
-      <p className="mt-4 text-xs text-ink-subtle font-medium">Topic {String(item.number).padStart(2, '0')}</p>
-      <h2 className="font-display text-2xl font-semibold tracking-tight">{topic.topicName}</h2>
-      <p className={classNames('mt-2', signal?.tone === 'danger' ? 'text-danger font-medium' : 'text-ink-muted')}>{headline}</p>
+      <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">{topic.topicName}</h2>
+      <p className={classNames('mt-3', signal?.tone === 'danger' ? 'text-danger font-medium' : 'text-ink-muted')}>{headline}</p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {canManageCourses && status !== 'done' && activeCourseId && (
-          <Button icon={<CheckCircle2 className="w-4 h-4" />} onClick={() => coverTopic(activeCourseId, topic.id)}>Mark as covered</Button>
-        )}
-        {!canManageCourses && (
-          <Button icon={<LineChart className="w-4 h-4" />} onClick={onOpenInsights}>{signal ? 'Update my rating' : 'Rate this topic'}</Button>
-        )}
-        <Button variant="secondary" icon={<Bot className="w-4 h-4" />} onClick={() => onAskAi(topic.topicName)}>Ask the AI</Button>
-        <Button variant="ghost" icon={<FileText className="w-4 h-4" />} onClick={onOpenMaterials}>Materials</Button>
+      <div className="mt-group flex flex-wrap items-center gap-x-6 gap-y-4">
+        {primary}
+        <button onClick={() => onAskAi(topic.topicName)} className={link}>Ask the AI</button>
+        <button onClick={onOpenMaterials} className={link}>Materials</button>
       </div>
     </aside>
   );

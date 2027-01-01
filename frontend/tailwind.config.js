@@ -33,6 +33,13 @@ export default {
         warning: { DEFAULT: withVar('warning'), soft: withVar('warning-soft') },
         danger: { DEFAULT: withVar('danger'), soft: withVar('danger-soft') },
       },
+      spacing: {
+        // Layout scale from index.css. Use these instead of ad-hoc gaps so every screen breathes the same.
+        stack: 'var(--space-stack)',
+        group: 'var(--space-group)',
+        section: 'var(--space-section)',
+        page: 'var(--space-page)',
+      },
       borderWidth: { ui: 'var(--bw)' },
       borderRadius: { card: 'var(--radius-card)', ctl: 'var(--radius-ctl)' },
       boxShadow: {
