@@ -492,6 +492,35 @@ public class OllamaService {
     return result.json();
   }
 
+  /**
+   * Flashcards plus a short summary. {@code material} is the text to learn from: retrieved course
+   * sources or the student's own notes.
+   */
+  public JsonNode generateFlashcards(String subjectTitle, String topic, String material, int count) {
+    String prompt = """
+        You are helping a student in the course "%s" revise the topic: %s
+
+        From the material below, write a short summary (3 to 5 sentences) and exactly %d flashcards.
+        Each flashcard tests ONE idea: the front is a clear question or term, the back is a concise
+        answer (at most two sentences). Use only the material; do not invent facts.
+
+        Output ONLY valid JSON with this schema:
+        {
+          "summary": "<3-5 sentence summary>",
+          "cards": [ { "front": "<question or term>", "back": "<answer>" } ]
+        }
+
+        Material:
+        %s
+        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count, material);
+    LlmJson result = generateJson(prompt);
+    if (result.json() == null) {
+      log.warn("Flashcard generation failed: {}", result.error());
+      return null;
+    }
+    return result.json();
+  }
+
   static String levelInstruction(String difficulty, List<String> missed) {
     StringBuilder sb = new StringBuilder();
     if ("foundational".equals(difficulty)) {

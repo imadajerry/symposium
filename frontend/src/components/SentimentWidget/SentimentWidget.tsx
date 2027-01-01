@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import PracticeQuizModal from '../PracticeQuiz';
+import FlashcardsModal from '../Flashcards';
 import { useData } from '../../context';
 import type { QuestionCluster, TeachingInsights, UnderstandingLevel } from '../../types';
 import { api } from '../../utils/api';
@@ -44,7 +45,14 @@ const SentimentWidget: React.FC<SentimentWidgetProps> = ({ initialTopicId }) => 
   const [clusters, setClusters] = useState<QuestionCluster[] | null>(null);
   const [clustersLoading, setClustersLoading] = useState(false);
   const [clustersError, setClustersError] = useState<string | null>(null);
+  const [cardsFor, setCardsFor] = useState<{ topic: string; topicId: string | null; review: boolean } | null>(null);
+  const [dueCards, setDueCards] = useState(0);
   const [quizFor, setQuizFor] = useState<{ topic: string; topicId: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!activeCourseId || currentUser?.role !== 'student') return;
+    api.dueFlashcards(activeCourseId).then((r) => setDueCards(r.total)).catch(() => setDueCards(0));
+  }, [activeCourseId, currentUser?.role]);
 
   const loadClusters = async () => {
     if (!activeCourseId) return;
@@ -243,10 +251,17 @@ const SentimentWidget: React.FC<SentimentWidgetProps> = ({ initialTopicId }) => 
             onClick={() => setQuizFor({ topic: currentTopicName.trim(), topicId: isCustom ? null : (selectedTopicId || null) })}
           >Practise with a quiz</Button>
           <button type="button" disabled={!activeCourseId} className={link} onClick={() => setQuizFor({ topic: '', topicId: null })}>Quiz me on my weakest topic</button>
+          <button type="button" disabled={!activeCourseId} className={link} onClick={() => setCardsFor({ topic: currentTopicName.trim(), topicId: isCustom ? null : (selectedTopicId || null), review: false })}>
+            Flashcards{dueCards > 0 ? ` · ${dueCards} due` : ''}
+          </button>
           <button type="button" className={link} onClick={() => setShowTags((v) => !v)}>{showTags ? 'Hide tags' : 'Add tags'}</button>
         </div>
         {showTags && <Input aria-label="Tags" placeholder="Tags, comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />}
 
+        {cardsFor && activeCourseId && (
+          <FlashcardsModal subjectId={activeCourseId} topic={cardsFor.topic} topicId={cardsFor.topicId} startReview={cardsFor.review}
+            onDueChange={setDueCards} onClose={() => setCardsFor(null)} />
+        )}
         {quizFor && activeCourseId && (
           <PracticeQuizModal subjectId={activeCourseId} topic={quizFor.topic} topicId={quizFor.topicId} onClose={() => setQuizFor(null)} />
         )}
