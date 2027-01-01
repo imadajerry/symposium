@@ -10,13 +10,19 @@ interface SubjectTilesProps {
 }
 
 /** Home: one big tile per subject. Pick one to open its roadmap. */
+/** First name, skipping a leading title such as "Prof." or "Dr.". */
+const firstName = (name = '') => {
+  const parts = name.trim().split(/\s+/);
+  return /^(prof|dr|mr|mrs|ms|mx)\.?$/i.test(parts[0]) && parts.length > 1 ? parts[1] : parts[0];
+};
+
 const SubjectTiles: React.FC<SubjectTilesProps> = ({ onOpen, onAddCourse }) => {
   const { user, canManageCourses } = useAuth();
   const { courses } = useData();
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold tracking-tight">Hi {user?.name.split(' ')[0]}</h1>
+      <h1 className="font-display text-4xl font-semibold tracking-tight">Hi {firstName(user?.name)}</h1>
       {courses.length === 0 && (
         <p className="mt-3 text-ink-muted">{canManageCourses ? 'Add your first subject to get started.' : 'You are not enrolled in any subject yet.'}</p>
       )}
