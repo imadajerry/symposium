@@ -1,89 +1,41 @@
-import React, { useState, useRef } from 'react';
-import { Upload, FileText, Image, Type, X, Check, Loader } from 'lucide-react';
-import classNames from 'classnames';
+import React, { useRef, useState } from 'react';
+import { Check, Upload } from 'lucide-react';
 import { useData } from '../../context';
 import type { Course } from '../../types';
 import { logger } from '../../utils/config';
+import { Button, Field, Input, Modal, Textarea } from '../ui';
 
 interface CourseUploadProps {
   onClose: () => void;
   onSuccess?: (course: Course) => void;
 }
 
+type Mode = 'text' | 'file';
+
+/** Add a subject: a title, then the syllabus either pasted as text or uploaded as a PDF, Word document or image. */
 const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
   const { addCourse } = useData();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [uploadType, setUploadType] = useState<'pdf' | 'image' | 'text'>('text');
+  const [mode, setMode] = useState<Mode>('text');
+  const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>('');
-  
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    textContent: '',
-  });
+  const [form, setForm] = useState({ title: '', description: '', textContent: '' });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadedFile(file);
-    logger.log('File selected:', file.name, file.type);
-
-    // Create preview for images
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setPreviewUrl(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-      setUploadType('image');
-    } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.docx')) {
-      setPreviewUrl('');
-      setUploadType('pdf');
-    }
-  };
-
-  const processFile = async (): Promise<string> => {
-    // Simulate file processing
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    if (uploadType === 'image' && previewUrl) {
-      // In production, you'd send this to an OCR service
-      logger.log('Processing image for text extraction...');
-      return previewUrl;
-    }
-    
-    if (uploadType === 'pdf' && uploadedFile) {
-      // In production, you'd parse the PDF
-      logger.log('Processing PDF...');
-      return `PDF: ${uploadedFile.name}`;
-    }
-    
-    return formData.textContent;
-  };
+  const canSubmit = form.title.trim().length > 0 && !isProcessing;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.title.trim()) return;
-    
+    if (!canSubmit) return;
     setIsProcessing(true);
-    
     try {
-      await processFile();
-
-      const newCourse = await addCourse({
-        title: formData.title,
-        description: formData.description,
-        textContent: uploadType === 'text' ? formData.textContent : undefined,
-        file: uploadType !== 'text' ? uploadedFile : null,
+      const course = await addCourse({
+        title: form.title,
+        description: form.description,
+        textContent: mode === 'text' ? form.textContent : undefined,
+        file: mode === 'file' ? file : null,
       });
-      logger.log('Course created:', newCourse.title);
-      
-      onSuccess?.(newCourse);
+      logger.log('Course created:', course.title);
+      onSuccess?.(course);
       onClose();
     } catch (error) {
       logger.error('Failed to create course:', error);
@@ -92,183 +44,71 @@ const CourseUpload: React.FC<CourseUploadProps> = ({ onClose, onSuccess }) => {
     }
   };
 
+  const modeButton = (value: Mode, label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === value}
+      onClick={() => { setMode(value); setFile(null); }}
+      className={mode === value ? 'text-ink font-semibold border-b-[3px] border-brand-600 pb-1' : 'text-ink-muted hover:text-ink pb-1 border-b-[3px] border-transparent'}
+    >{label}</button>
+  );
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-line">
-          <h2 className="text-xl font-bold text-ink">Add Course Material</h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-surface-muted rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal
+      title="Add a subject"
+      onClose={onClose}
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="add-subject" loading={isProcessing} disabled={!canSubmit} icon={isProcessing ? undefined : <Check className="w-4 h-4" />}>Create subject</Button>
+        </>
+      }
+    >
+      <form id="add-subject" onSubmit={handleSubmit} className="space-y-group">
+        <Field label="Title">
+          {(id) => <Input id={id} className="h-12" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="e.g. Introduction to Physics" required autoFocus />}
+        </Field>
+        <Field label="Description" hint="Optional">
+          {(id) => <Input id={id} className="h-12" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />}
+        </Field>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* Course Info */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">
-                Course Title *
-              </label>
-              <input
-                type="text"
-                value={formData.title}
-                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="input-glass"
-                placeholder="e.g., Introduction to Physics"
-                required
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">
-                Description
-              </label>
-              <input
-                type="text"
-                value={formData.description}
-                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                className="input-glass"
-                placeholder="Brief description of the course"
-              />
-            </div>
+        <div>
+          <div className="flex gap-6 mb-stack">
+            {modeButton('text', 'Paste the syllabus')}
+            {modeButton('file', 'Upload a file')}
           </div>
-
-          {/* Upload Type Selection */}
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">
-              Material Type
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { type: 'text' as const, icon: Type, label: 'Text' },
-                { type: 'pdf' as const, icon: FileText, label: 'PDF / Word' },
-                { type: 'image' as const, icon: Image, label: 'Image' },
-              ].map(({ type, icon: Icon, label }) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => {
-                    setUploadType(type);
-                    setUploadedFile(null);
-                    setPreviewUrl('');
-                  }}
-                  className={classNames(
-                    'p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all',
-                    uploadType === type
-                      ? 'border-brand-500 bg-brand-50 text-brand-600'
-                      : 'border-line hover:border-line text-ink-muted'
-                  )}
-                >
-                  <Icon className="w-6 h-6" />
-                  <span className="text-sm font-medium">{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Content Input based on type */}
-          {uploadType === 'text' ? (
-            <div>
-              <label className="block text-sm font-medium text-ink mb-1">
-                Syllabus Content
-              </label>
-              <textarea
-                value={formData.textContent}
-                onChange={(e) => setFormData(prev => ({ ...prev, textContent: e.target.value }))}
-                className="input-glass min-h-[200px] resize-y"
-                placeholder="Paste or type your course syllabus here..."
-              />
-            </div>
+          {mode === 'text' ? (
+            <Textarea
+              aria-label="Syllabus"
+              className="min-h-[180px] resize-y"
+              placeholder="Paste or type your course syllabus here…"
+              value={form.textContent}
+              onChange={(e) => setForm((f) => ({ ...f, textContent: e.target.value }))}
+            />
           ) : (
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">
-                Upload {uploadType === 'pdf' ? 'PDF or Word document' : 'Image'}
-              </label>
-              
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={uploadType === 'pdf' ? '.pdf,.docx' : 'image/*'}
-                onChange={handleFileChange}
-                className="hidden"
-              />
-              
+            <>
+              <input ref={fileInputRef} type="file" accept=".pdf,.docx,image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={classNames(
-                  'w-full p-8 border-2 border-dashed rounded-xl transition-all',
-                  uploadedFile
-                    ? 'border-success/30 bg-success-soft'
-                    : 'border-line hover:border-brand-500 hover:bg-brand-50'
-                )}
+                className="w-full p-10 border-ui border-dashed border-line/60 rounded-card text-ink-muted hover:text-ink hover:border-line flex flex-col items-center gap-2"
               >
-                {uploadedFile ? (
-                  <div className="flex items-center justify-center gap-3 text-success">
-                    <Check className="w-6 h-6" />
-                    <span className="font-medium">{uploadedFile.name}</span>
-                  </div>
+                {file ? (
+                  <span className="flex items-center gap-2 text-success font-medium"><Check className="w-5 h-5" />{file.name}</span>
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-ink-muted">
-                    <Upload className="w-8 h-8" />
-                    <span>Click to upload or drag and drop</span>
-                    <span className="text-xs">
-                      {uploadType === 'pdf' ? 'PDF or .docx, scanned PDFs are read by AI' : 'PNG, JPG, GIF up to 10MB, text is read by AI'}
-                    </span>
-                  </div>
+                  <>
+                    <Upload className="w-6 h-6" />
+                    <span>Choose a PDF, Word document or image</span>
+                    <span className="text-xs text-ink-subtle">Scanned pages are read by AI</span>
+                  </>
                 )}
               </button>
-              
-              {/* Image Preview */}
-              {previewUrl && uploadType === 'image' && (
-                <div className="mt-4">
-                  <img
-                    src={previewUrl}
-                    alt="Preview"
-                    className="max-h-48 rounded-lg mx-auto shadow-md"
-                  />
-                </div>
-              )}
-            </div>
+            </>
           )}
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-4 py-3 border border-line rounded-lg text-ink font-medium hover:bg-surface-muted transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isProcessing || !formData.title.trim()}
-              className={classNames(
-                'flex-1 btn-primary flex items-center justify-center gap-2',
-                (isProcessing || !formData.title.trim()) && 'opacity-70 cursor-not-allowed'
-              )}
-            >
-              {isProcessing ? (
-                <>
-                  <Loader className="w-5 h-5 animate-spin" />
-                  Processing...
-                </>
-              ) : (
-                <>
-                  <Check className="w-5 h-5" />
-                  Create Course
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 };
 

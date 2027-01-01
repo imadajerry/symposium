@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Loader, Send, Maximize2, ClipboardList, BarChart2, X } from 'lucide-react';
+import { Loader, Send, Maximize2, ClipboardList, BarChart2, X } from 'lucide-react';
 import { useData } from '../../context';
 import type { Message } from '../../types';
 import { InteractiveContentRenderer } from './InteractiveContentRenderer';
@@ -116,12 +116,11 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
   ];
 
   return (
-    <div className={docked ? 'flex flex-col h-full min-h-0 p-4' : 'glass-panel p-4 flex flex-col'}>
+    <div className={docked ? 'flex flex-col h-full min-h-0 p-4' : 'bg-surface border-ui border-line rounded-card p-4 flex flex-col'}>
       {/* Header bar with Maximize button */}
-      <div className="flex items-center justify-between mb-3 border-b border-line pb-2">
-        <h3 className="font-bold text-ink flex items-center gap-1.5 text-xs uppercase tracking-wider">
-          <Bot className="w-4 h-4 text-brand-600" />
-          AI Learning Assistant
+      <div className="flex items-center justify-between mb-4 pb-2">
+        <h3 className="font-display font-semibold text-lg">
+          Ask the AI
         </h3>
         <div className="flex items-center gap-1">
           <button
@@ -214,7 +213,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
       {/* Input bar */}
       <form onSubmit={handleFormSubmit} className="flex gap-2">
         <input
-          className="input-glass text-xs"
+          className="flex-1 min-w-0 h-11 px-4 bg-surface border-ui border-line/60 focus:border-line rounded-ctl outline-none text-sm"
           placeholder="Ask the AI Tutor..."
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -222,7 +221,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
         />
         <button 
           type="submit" 
-          className="btn-primary px-3 rounded-lg" 
+          className="h-11 w-11 shrink-0 rounded-ctl bg-accent text-black flex items-center justify-center disabled:opacity-50"
           title="Send to LLM" 
           disabled={isWaiting || !draft.trim()}
         >

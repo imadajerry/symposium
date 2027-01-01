@@ -55,9 +55,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
           {inSubject && page === 'roadmap' && (
             <Roadmap onAskAi={() => setAiOpen(true)} onOpenMaterials={() => go('materials')} onOpenInsights={(topicId) => { setRatingTopicId(topicId); go('insights'); }} />
           )}
-          {inSubject && page === 'materials' && <CourseViewer />}
+          {inSubject && page === 'materials' && <div className="max-w-3xl mx-auto"><CourseViewer /></div>}
           {inSubject && page === 'discuss' && (
-            <div className="max-w-2xl space-y-section">
+            <div className="max-w-3xl mx-auto space-y-section">
               <Tabs
                 items={[{ id: 'questions', label: 'Questions' }, { id: 'peers', label: 'Peer threads' }]}
                 value={discussTab}
@@ -67,7 +67,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
             </div>
           )}
           {inSubject && page === 'insights' && (
-            <div className="max-w-3xl">{isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget initialTopicId={ratingTopicId} />}</div>
+            <div className="max-w-3xl mx-auto">{isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget initialTopicId={ratingTopicId} />}</div>
           )}
         </div>
       </main>

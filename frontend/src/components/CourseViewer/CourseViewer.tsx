@@ -47,6 +47,9 @@ const CourseViewer: React.FC = () => {
   };
 
   const statusLabel = (status: string) => (status === 'ready_for_review' ? (canManageCourses ? 'Waiting for your review' : 'Waiting for review') : status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()));
+  // Name generated content after the syllabus file it came from, else "Course outline".
+  const contentTitle = (content: { syllabusId?: string }) =>
+    syllabi.find((sy) => sy.id === content.syllabusId)?.fileName || activeCourse?.title || 'Course outline';
   const heading = 'font-display text-2xl font-semibold';
 
   if (!activeCourse) {
@@ -126,7 +129,8 @@ const CourseViewer: React.FC = () => {
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <button onClick={() => setOpenContent(open ? null : content.id)} aria-expanded={open} className="flex items-center gap-2 text-lg text-left">
                       {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                      <span>{statusLabel(content.status)}</span>
+                      <span>{contentTitle(content)}</span>
+                      <span className="text-sm text-ink-muted">{statusLabel(content.status)}</span>
                     </button>
                     {review && (
                       <div className="flex gap-3">
