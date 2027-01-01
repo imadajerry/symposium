@@ -271,3 +271,29 @@ export interface DataContextType {
   activeCourseId: string | null;
   setActiveCourseId: (id: string | null) => void;
 }
+
+export interface Flashcard {
+  id: string;
+  deckId: string;
+  deckTitle: string;
+  front: string;
+  back: string;
+  dueAt: string;
+}
+
+export interface FlashcardDeck {
+  id: string;
+  title: string;
+  summary: string;
+  source: 'topic' | 'notes';
+  cardCount: number;
+  dueCount: number;
+  createdAt: string;
+}
+
+export interface FlashcardDeckView {
+  deck: FlashcardDeck;
+  cards: Flashcard[];
+}
+
+export type FlashcardGrade = 'again' | 'hard' | 'good' | 'easy';
