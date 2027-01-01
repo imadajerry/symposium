@@ -3,65 +3,99 @@
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
- * Design tokens: "soft neo-brutalism". Cream page, thick near-black outlines,
- * hard offset shadows, flat bright colour blocks. Values are RGB triplets so
- * Tailwind can apply opacity. Change the look of the whole app here.
+ * Design tokens. Two looks share every component; only these values differ.
+ *   :root            "Warm"     cream page, chunky outlines, hard shadows, soft colour blocks
+ *   [data-theme=dark] "Charcoal" soft charcoal, hairline borders, one amber accent
+ * Values are RGB triplets so Tailwind can apply opacity. Add a look by adding a block.
  * ------------------------------------------------------------------------- */
 :root {
-  --canvas: 252 248 238;
+  --canvas: 245 241 232;
   --surface: 255 255 255;
-  --surface-muted: 244 238 222;
-  --line: 17 17 17;
-  --line-strong: 17 17 17;
-  --ink: 17 17 17;
-  --ink-muted: 64 64 64;
-  --ink-subtle: 99 99 99;
+  --surface-muted: 236 229 214;
+  --line: 30 42 38;
+  --line-strong: 30 42 38;
+  --ink: 30 42 38;
+  --ink-muted: 84 98 91;
+  --ink-subtle: 98 112 105;
 
-  --brand-50: 219 234 254;
-  --brand-100: 191 219 254;
-  --brand-500: 59 130 246;
-  --brand-600: 37 99 235;
-  --brand-700: 29 78 216;
+  --brand-50: 226 240 234;
+  --brand-100: 191 227 214;
+  --brand-500: 31 111 92;
+  --brand-600: 31 111 92;
+  --brand-700: 22 84 69;
 
-  /* Colour blocks. Each carries meaning: subjects, tiles, status. */
-  --accent: 255 214 0;
-  --coral: 255 120 100;
-  --mint: 110 231 183;
-  --sky: 125 200 255;
+  --accent: 255 215 106;
+  --coral: 255 201 189;
+  --mint: 191 227 214;
+  --sky: 195 222 245;
 
-  --success: 4 120 87;
-  --success-soft: 167 243 208;
-  --warning: 146 64 14;
-  --warning-soft: 254 240 138;
-  --danger: 185 28 28;
-  --danger-soft: 254 202 202;
+  --success: 31 111 92;
+  --success-soft: 191 227 214;
+  --warning: 140 70 10;
+  --warning-soft: 255 226 154;
+  --danger: 163 43 26;
+  --danger-soft: 255 201 189;
+
+  /* Subject tiles on the home screen. */
+  --tile-1: 191 227 214;
+  --tile-2: 255 201 189;
+  --tile-3: 255 226 154;
+  --tile-4: 195 222 245;
 
   --bw: 2px;
-  --shadow-card: 4px 4px 0 0 rgb(17 17 17);
-  --shadow-btn: 2px 2px 0 0 rgb(17 17 17);
-  --shadow-pop: 8px 8px 0 0 rgb(17 17 17);
-  --nav-active: 255 214 0;
-  --nav-active-ink: 17 17 17;
-  --radius-card: 14px;
-  --radius-ctl: 10px;
-  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+  --shadow-card: 0 5px 0 0 rgb(30 42 38);
+  --shadow-btn: 0 3px 0 0 rgb(30 42 38);
+  --shadow-pop: 0 8px 0 0 rgb(30 42 38);
+  --nav-active: 255 215 106;
+  --nav-active-ink: 30 42 38;
+  --radius-card: 22px;
+  --radius-ctl: 14px;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
 }
 
-/* Clean dark skin. Same components, different tokens; no component knows which skin is active. */
 [data-theme='dark'] {
-  --canvas: 24 26 30; --surface: 32 35 40; --surface-muted: 43 46 53;
-  --line: 62 66 75; --line-strong: 82 87 98;
-  --ink: 232 235 240; --ink-muted: 168 175 186; --ink-subtle: 128 136 148;
-  --brand-50: 19 78 74; --brand-100: 17 94 89; --brand-500: 45 212 191; --brand-600: 13 148 136; --brand-700: 15 118 110;
-  --accent: 251 191 36; --coral: 251 113 133; --mint: 52 211 153; --sky: 56 189 248;
-  --success: 110 231 183; --success-soft: 6 78 59; --warning: 252 211 77; --warning-soft: 69 49 8;
-  --danger: 252 165 165; --danger-soft: 76 20 20;
-  --nav-active: 52 57 66;
-  --nav-active-ink: 232 235 240;
+  --canvas: 31 32 35;
+  --surface: 42 43 47;
+  --surface-muted: 52 53 58;
+  --line: 62 63 69;
+  --line-strong: 88 89 96;
+  --ink: 241 239 234;
+  --ink-muted: 176 173 165;
+  --ink-subtle: 146 143 136;
+
+  --brand-50: 70 52 15;
+  --brand-100: 96 72 22;
+  --brand-500: 242 176 74;
+  --brand-600: 242 176 74;
+  --brand-700: 250 196 110;
+
+  --accent: 242 176 74;
+  --coral: 255 154 132;
+  --mint: 111 197 146;
+  --sky: 125 190 240;
+
+  --success: 111 197 146;
+  --success-soft: 24 64 44;
+  --warning: 242 176 74;
+  --warning-soft: 70 52 15;
+  --danger: 255 154 132;
+  --danger-soft: 80 30 22;
+
+  --tile-1: 36 62 52;
+  --tile-2: 70 43 40;
+  --tile-3: 70 56 28;
+  --tile-4: 38 52 72;
+
   --bw: 1px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35); --shadow-btn: none; --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
-  --radius-card: 10px; --radius-ctl: 8px;
+  --shadow-card: none;
+  --shadow-btn: none;
+  --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.5);
+  --nav-active: 58 59 65;
+  --nav-active-ink: 241 239 234;
+  --radius-card: 16px;
+  --radius-ctl: 10px;
+  --font-display: 'Sora Variable', 'Inter Variable', system-ui, sans-serif;
 }
 
 @layer base {

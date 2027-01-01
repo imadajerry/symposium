@@ -25,6 +25,7 @@ export default {
         },
         accent: withVar('accent'),
         nav: { DEFAULT: withVar('nav-active'), ink: withVar('nav-active-ink') },
+        tile: { 1: withVar('tile-1'), 2: withVar('tile-2'), 3: withVar('tile-3'), 4: withVar('tile-4') },
         coral: withVar('coral'),
         mint: withVar('mint'),
         sky: withVar('sky'),

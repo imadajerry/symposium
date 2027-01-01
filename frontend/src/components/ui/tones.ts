@@ -19,3 +19,7 @@ export const toneForKey = (key: string): Tone => {
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return toneForIndex(h);
 };
+
+/** Background of the nth subject tile. Quiet tints in the charcoal look, soft colour blocks in the warm one. */
+const TILES = ['bg-tile-1', 'bg-tile-2', 'bg-tile-3', 'bg-tile-4'];
+export const tileClass = (i: number) => TILES[((i % TILES.length) + TILES.length) % TILES.length]!;
