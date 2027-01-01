@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AuthProvider, DataProvider, useAuth } from './context';
 import { Dashboard, LoginPage, AdminDashboard } from './pages';
+import { Logo, Spinner } from './components/ui';
 import './index.css';
 
 // Protected route wrapper
@@ -10,13 +11,9 @@ const AppContent: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-blue-500/30 mx-auto mb-4 animate-pulse">
-            Q
-          </div>
-          <p className="text-gray-500">Loading...</p>
-        </div>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <Logo size="lg" />
+        <Spinner />
       </div>
     );
   }

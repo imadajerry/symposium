@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Loader, Send, Maximize2, ClipboardList, BarChart2, X } from 'lucide-react';
+import { Loader, Send, Maximize2, ClipboardList, BarChart2, X } from 'lucide-react';
 import { useData } from '../../context';
 import type { Message } from '../../types';
 import { InteractiveContentRenderer } from './InteractiveContentRenderer';
@@ -9,9 +9,11 @@ import { LlmChatWorkspaceModal } from './LlmChatWorkspaceModal';
 interface LlmDialogProps {
   pageContext?: string;
   onClose?: () => void;
+  /** Fill the parent's height (right-hand dock) instead of rendering as a compact card. */
+  docked?: boolean;
 }
 
-const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
+const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = false }) => {
   const { conversations, startLlmConversation, sendConversationMessage, streamingReply } = useData();
   const [draft, setDraft] = useState('');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -114,17 +116,16 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
   ];
 
   return (
-    <div className="glass-panel p-4 flex flex-col hover:shadow-md transition-shadow duration-300">
+    <div className={docked ? 'flex flex-col h-full min-h-0 p-4' : 'bg-surface border-ui border-line rounded-card p-4 flex flex-col'}>
       {/* Header bar with Maximize button */}
-      <div className="flex items-center justify-between mb-3 border-b border-gray-100 pb-2">
-        <h3 className="font-bold text-gray-700 flex items-center gap-1.5 text-xs uppercase tracking-wider">
-          <Bot className="w-4 h-4 text-blue-500" />
-          AI Learning Assistant
+      <div className="flex items-center justify-between mb-4 pb-2">
+        <h3 className="font-display font-semibold text-lg">
+          Ask the AI
         </h3>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setIsWorkspaceOpen(true)}
-            className="p-1.5 hover:bg-blue-50 text-blue-500 hover:text-blue-600 rounded-lg transition-colors"
+            className="p-1.5 hover:bg-brand-50 text-brand-600 hover:text-brand-600 rounded-lg transition-colors"
             title="Open Workspace Modal"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -132,7 +133,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-lg transition-colors"
+              className="p-1.5 hover:bg-danger-soft text-ink-subtle hover:text-danger rounded-lg transition-colors"
               title="Close Assistant"
             >
               <X className="w-4 h-4" />
@@ -142,7 +143,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
       </div>
 
       {/* Message List */}
-      <div className="max-h-56 overflow-y-auto space-y-3 mb-3 text-sm pr-1">
+      <div className={docked ? 'flex-1 min-h-0 overflow-y-auto space-y-3 mb-3 text-sm pr-1' : 'max-h-56 overflow-y-auto space-y-3 mb-3 text-sm pr-1'}>
         {displayMessages.length ? (
           <>
             {displayMessages.map((message) => {
@@ -152,17 +153,17 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
                   key={message.id}
                   className={`p-3 rounded-xl border transition-all ${
                     isLlm 
-                      ? 'bg-blue-50/50 border-blue-100/50 text-gray-800' 
-                      : 'bg-white/90 border-gray-100 text-gray-700 ml-4'
+                      ? 'bg-brand-50 border-line/50 text-ink' 
+                      : 'bg-surface border-line text-ink ml-4'
                   }`}
                 >
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+                  <p className="text-[10px] font-bold text-ink-subtle uppercase tracking-wider mb-1">
                     {isLlm ? 'AI Assistant' : message.senderName ?? 'You'}
                   </p>
                   {isLlm ? (
                     <InteractiveContentRenderer content={message.content} />
                   ) : (
-                    <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
+                    <p className="text-ink whitespace-pre-wrap leading-relaxed">
                       {withoutPageContext(message.content)}
                     </p>
                   )}
@@ -170,16 +171,16 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
               );
             })}
             {isWaiting && !(streamingReply?.text) && (
-              <div className="bg-blue-50/40 border border-blue-50 rounded-xl p-3 flex items-center gap-2.5">
-                <Loader className="w-3.5 h-3.5 animate-spin text-blue-500" />
-                <p className="text-xs text-blue-500 font-semibold">AI is formulating answer...</p>
+              <div className="bg-brand-50 border border-brand-500 rounded-xl p-3 flex items-center gap-2.5">
+                <Loader className="w-3.5 h-3.5 animate-spin text-brand-600" />
+                <p className="text-xs text-brand-600 font-semibold">AI is formulating answer...</p>
               </div>
             )}
             <div ref={messagesEndRef} />
           </>
         ) : (
           <div className="py-4 text-center space-y-2">
-            <p className="text-xs text-gray-400">Ask a subject-related question to get started.</p>
+            <p className="text-xs text-ink-subtle">Ask a subject-related question to get started.</p>
             {/* Quick suggested chips */}
             <div className="flex justify-center gap-1.5">
               {sidebarSuggestedPrompts.map((p, idx) => {
@@ -188,9 +189,9 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
                   <button
                     key={idx}
                     onClick={() => handleSend(p.text)}
-                    className="px-2.5 py-1 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-[11px] font-medium text-gray-500 hover:text-blue-600 transition-all flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-full border border-line hover:border-brand-500 hover:bg-brand-50 text-[11px] font-medium text-ink-muted hover:text-brand-600 transition-all flex items-center gap-1"
                   >
-                    <Icon className="w-3 h-3 text-blue-400" />
+                    <Icon className="w-3 h-3 text-brand-600" />
                     {p.label}
                   </button>
                 );
@@ -201,9 +202,9 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
       </div>
 
       {error && (
-        <div className="mb-2 px-3 py-2 bg-red-50 border border-red-100 rounded-lg flex items-center justify-between text-xs text-red-600">
+        <div className="mb-2 px-3 py-2 bg-danger-soft border border-danger/30 rounded-lg flex items-center justify-between text-xs text-danger">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="hover:text-red-800">
+          <button onClick={() => setError(null)} className="hover:text-danger">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -212,7 +213,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
       {/* Input bar */}
       <form onSubmit={handleFormSubmit} className="flex gap-2">
         <input
-          className="input-glass text-xs"
+          className="flex-1 min-w-0 h-11 px-4 bg-surface border-ui border-line/60 focus:border-line rounded-ctl outline-none text-sm"
           placeholder="Ask the AI Tutor..."
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -220,7 +221,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose }) => {
         />
         <button 
           type="submit" 
-          className="btn-primary px-3 rounded-lg" 
+          className="h-11 w-11 shrink-0 rounded-ctl bg-accent text-black flex items-center justify-center disabled:opacity-50"
           title="Send to LLM" 
           disabled={isWaiting || !draft.trim()}
         >

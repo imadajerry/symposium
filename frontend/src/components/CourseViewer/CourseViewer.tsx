@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import classNames from 'classnames';
-import { AlertTriangle, BookOpen, Check, FileText, Loader, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
+import { Button, EmptyState } from '../ui';
 
 const CourseViewer: React.FC = () => {
   const { canManageCourses } = useAuth();
   const {
     courses,
     activeCourseId,
-    setActiveCourseId,
     generatedContent,
     syllabi,
     materials,
@@ -24,6 +23,7 @@ const CourseViewer: React.FC = () => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [retrying, setRetrying] = useState<string | null>(null);
+  const [openContent, setOpenContent] = useState<string | null>(null);
 
   const handleRetry = async (syllabusId: string) => {
     if (!activeCourse) return;
@@ -46,209 +46,117 @@ const CourseViewer: React.FC = () => {
     }
   };
 
+  const statusLabel = (status: string) => (status === 'ready_for_review' ? (canManageCourses ? 'Waiting for your review' : 'Waiting for review') : status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase()));
+  // Name generated content after the syllabus file it came from, else "Course outline".
+  const contentTitle = (content: { syllabusId?: string }) =>
+    syllabi.find((sy) => sy.id === content.syllabusId)?.fileName || activeCourse?.title || 'Course outline';
+  const heading = 'font-display text-2xl font-semibold';
+
+  if (!activeCourse) {
+    return <EmptyState title="No subject selected" description="Pick a subject from the home screen." />;
+  }
+
   return (
-    <div className="flex flex-col h-full bg-white/50 rounded-2xl overflow-hidden border border-white/50 shadow-sm">
-      <div className="p-4 border-b border-gray-200/50 bg-white/30 backdrop-blur-sm">
-        <h2 className="text-lg font-bold flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-blue-500" />
-          Subject Material
-        </h2>
-        <div className="flex gap-2 mt-2 overflow-x-auto pb-2">
-          {courses.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActiveCourseId(c.id)}
-              className={classNames(
-                'px-3 py-1 text-xs rounded-full whitespace-nowrap transition-colors border',
-                activeCourseId === c.id
-                  ? 'bg-blue-100 text-blue-700 border-blue-200'
-                  : 'bg-white text-gray-600 border-transparent hover:bg-gray-50'
-              )}
-            >
-              {c.title}
-            </button>
-          ))}
+    <div className="max-w-3xl space-y-section">
+      <header className="flex items-start justify-between gap-6 flex-wrap">
+        <div className="min-w-0">
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Materials</h1>
+          <p className="mt-2 text-ink-muted max-w-xl">{activeCourse.description}</p>
         </div>
-      </div>
-
-      <div className="flex-1 p-6 overflow-y-auto bg-gray-50/50">
-        {activeCourse ? (
-          <div className="w-full max-w-4xl mx-auto space-y-6">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex-1 min-w-0">
-                <h1 className="text-2xl font-bold text-gray-800 truncate">{activeCourse.title}</h1>
-                <p className="text-gray-500 mt-2">{activeCourse.description}</p>
+        {canManageCourses && (
+          <div className="flex items-center gap-3">
+            <Button variant="secondary" size="sm" icon={<Users className="w-4 h-4" />} onClick={() => setShowEnrollmentModal(true)}>Manage enrollment</Button>
+            {confirmDelete ? (
+              <div className="flex items-center gap-3 text-sm">
+                <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
+                <span className="text-danger font-medium">Delete this course?</span>
+                <Button variant="danger" size="sm" loading={isDeleting} onClick={handleDeleteCourse}>{isDeleting ? 'Deleting…' : 'Yes, delete'}</Button>
+                <Button variant="ghost" size="sm" disabled={isDeleting} onClick={() => setConfirmDelete(false)}>Cancel</Button>
               </div>
-              {canManageCourses && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => setShowEnrollmentModal(true)}
-                    className="btn-secondary flex items-center gap-2 text-sm bg-white/70 hover:bg-white px-4 py-2 rounded-xl"
-                  >
-                    <Users className="w-4 h-4" />
-                    Manage Enrollment
-                  </button>
-
-                  {confirmDelete ? (
-                    <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-1.5">
-                      <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                      <span className="text-xs text-red-700 font-medium">Delete this course?</span>
-                      <button
-                        onClick={handleDeleteCourse}
-                        disabled={isDeleting}
-                        className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-60"
-                      >
-                        {isDeleting ? <Loader className="w-3 h-3 animate-spin" /> : null}
-                        {isDeleting ? 'Deleting…' : 'Yes, delete'}
-                      </button>
-                      <button
-                        onClick={() => setConfirmDelete(false)}
-                        disabled={isDeleting}
-                        className="text-xs text-gray-500 hover:text-gray-700 font-medium"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setConfirmDelete(true)}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors border border-transparent hover:border-red-200"
-                      title="Delete this course"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <section className="glass-panel p-5">
-              <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-500" />
-                Uploaded Syllabi
-              </h3>
-              {syllabi.length === 0 ? (
-                <p className="text-sm text-gray-400">No syllabus uploaded for this subject yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {syllabi.map((syllabus) => (
-                    <div key={syllabus.id} className="flex flex-col gap-1.5 rounded-xl border border-gray-100 bg-white/70 px-4 py-3 text-sm shadow-sm">
-                      <div className="flex justify-between items-center">
-                        <span className="font-medium text-gray-700">{syllabus.fileName}</span>
-                        {syllabus.status === 'processing' ? (
-                          <span className="flex items-center gap-2 text-amber-600 font-medium">
-                            <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                            </svg>
-                            Processing with AI…
-                          </span>
-                        ) : syllabus.status === 'failed' ? (
-                          <span className="text-red-500 font-medium">Failed</span>
-                        ) : (
-                          <span className="text-green-600 font-medium">✓ Processed</span>
-                        )}
-                      </div>
-                      {syllabus.status === 'failed' && syllabus.errorMessage && (
-                        <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded px-2 py-1">
-                          {syllabus.errorMessage}
-                        </p>
-                      )}
-                      {syllabus.status === 'failed' && canManageCourses && (
-                        <button
-                          type="button"
-                          onClick={() => handleRetry(syllabus.id)}
-                          disabled={retrying === syllabus.id}
-                          className="self-start inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
-                        >
-                          <RefreshCw className={classNames('w-3.5 h-3.5', retrying === syllabus.id && 'animate-spin')} />
-                          Retry generation
-                        </button>
-                      )}
-                      {syllabus.charCount !== undefined && syllabus.charCount > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mt-0.5">
-                          <span>Length: <strong className="text-gray-700">{syllabus.charCount.toLocaleString()}</strong> characters</span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="glass-panel p-5">
-              <h3 className="font-semibold text-gray-700 mb-3">Generated Content</h3>
-              {generatedContent.length === 0 ? (
-                <p className="text-sm text-gray-400">Generated content will appear here after syllabus processing.</p>
-              ) : (
-                <div className="space-y-3">
-                  {generatedContent.map((content) => (
-                    <div key={content.id} className="rounded-xl border border-gray-200/60 bg-white/80 p-4 text-sm space-y-3">
-                      <div className="flex justify-between items-center gap-3">
-                        <span
-                          className={classNames(
-                            'text-xs font-semibold px-2.5 py-1 rounded-full capitalize',
-                            content.status === 'approved'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : content.status === 'ready_for_review'
-                              ? 'bg-amber-100 text-amber-700'
-                              : content.status === 'rejected'
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-gray-100 text-gray-600'
-                          )}
-                        >
-                          {content.status.replaceAll('_', ' ')}
-                        </span>
-                        {content.status === 'ready_for_review' && canManageCourses && (
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => rejectGeneratedContent(content.id)}
-                              className="text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-red-100 transition-colors"
-                            >
-                              <X className="w-3 h-3" />
-                              Reject
-                            </button>
-                            <button
-                              onClick={() => approveGeneratedContent(content.id)}
-                              className="text-green-700 bg-green-50 border border-green-200 px-3 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold hover:bg-green-100 transition-colors"
-                            >
-                              <Check className="w-3 h-3" />
-                              Approve & Publish
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                      <GeneratedContentViewer contentJson={content.contentJson} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            {materials.length > 0 && (
-              <section className="glass-panel p-5">
-                <h3 className="font-semibold text-gray-700 mb-3">Materials</h3>
-                <div className="space-y-2">
-                  {materials.map((material) => (
-                    <div key={material.id} className="rounded-md bg-white/70 px-3 py-2 text-sm">
-                      {material.title}
-                    </div>
-                  ))}
-                </div>
-              </section>
+            ) : (
+              <Button variant="ghost" size="sm" aria-label="Delete this course" title="Delete this course" onClick={() => setConfirmDelete(true)}><Trash2 className="w-4 h-4" /></Button>
             )}
           </div>
-        ) : (
-          <p className="text-gray-400 text-center mt-20">Select or create a subject to view material.</p>
         )}
-      </div>
+      </header>
 
-      {showEnrollmentModal && activeCourse && (
-        <EnrollmentModal
-          course={activeCourse}
-          onClose={() => setShowEnrollmentModal(false)}
-        />
+      <section>
+        <h2 className={heading}>Syllabus</h2>
+        {syllabi.length === 0 ? (
+          <p className="mt-group text-ink-muted">No syllabus uploaded for this subject yet.</p>
+        ) : (
+          <ul className="mt-group space-y-group">
+            {syllabi.map((syllabus) => (
+              <li key={syllabus.id}>
+                <div className="flex justify-between items-baseline gap-4">
+                  <span className="text-lg truncate">{syllabus.fileName}</span>
+                  {syllabus.status === 'processing' ? (
+                    <span className="flex items-center gap-2 text-sm text-ink-muted whitespace-nowrap"><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Processing with AI…</span>
+                  ) : syllabus.status === 'failed' ? (
+                    <span className="text-sm font-semibold text-danger">Failed</span>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-sm text-success"><Check className="w-3.5 h-3.5" /> Ready</span>
+                  )}
+                </div>
+                {syllabus.status === 'failed' && syllabus.errorMessage && <p className="mt-1 text-sm text-danger">{syllabus.errorMessage}</p>}
+                {syllabus.status === 'failed' && canManageCourses && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="mt-stack"
+                    loading={retrying === syllabus.id}
+                    icon={retrying === syllabus.id ? undefined : <RefreshCw className="w-3.5 h-3.5" />}
+                    onClick={() => handleRetry(syllabus.id)}
+                  >Retry generation</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className={heading}>Generated content</h2>
+        {generatedContent.length === 0 ? (
+          <p className="mt-group text-ink-muted">It appears here once your syllabus has been processed.</p>
+        ) : (
+          <ul className="mt-group space-y-group">
+            {generatedContent.map((content) => {
+              const open = openContent === content.id;
+              const review = content.status === 'ready_for_review' && canManageCourses;
+              return (
+                <li key={content.id}>
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
+                    <button onClick={() => setOpenContent(open ? null : content.id)} aria-expanded={open} className="flex items-center gap-2 text-lg text-left">
+                      {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      <span>{contentTitle(content)}</span>
+                      <span className="text-sm text-ink-muted">{statusLabel(content.status)}</span>
+                    </button>
+                    {review && (
+                      <div className="flex gap-3">
+                        <Button size="sm" variant="ghost" icon={<X className="w-3.5 h-3.5" />} onClick={() => rejectGeneratedContent(content.id)}>Reject</Button>
+                        <Button size="sm" icon={<Check className="w-3.5 h-3.5" />} onClick={() => approveGeneratedContent(content.id)}>Approve &amp; publish</Button>
+                      </div>
+                    )}
+                  </div>
+                  {open && <div className="mt-group"><GeneratedContentViewer contentJson={content.contentJson} /></div>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {materials.length > 0 && (
+        <section>
+          <h2 className={heading}>Files</h2>
+          <ul className="mt-group space-y-stack">
+            {materials.map((material) => <li key={material.id} className="text-lg">{material.title}</li>)}
+          </ul>
+        </section>
       )}
+
+      {showEnrollmentModal && <EnrollmentModal course={activeCourse} onClose={() => setShowEnrollmentModal(false)} />}
     </div>
   );
 };
