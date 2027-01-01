@@ -27,7 +27,9 @@ public record QuickQueryProperties(
     /** Gemini API base URL (override only for proxies or tests). */
     String geminiBaseUrl,
     /** Optional Ollama vision model (e.g. llava) for reading images when Gemini is not configured. */
-    String ollamaVisionModel
+    String ollamaVisionModel,
+    /** Gemini model tried when the primary one is overloaded (blank disables the fallback). */
+    String geminiFallbackModel
 ) {
   public String geminiBaseUrlOrDefault() {
     return geminiBaseUrl == null || geminiBaseUrl.isBlank() ? "https://generativelanguage.googleapis.com" : geminiBaseUrl;

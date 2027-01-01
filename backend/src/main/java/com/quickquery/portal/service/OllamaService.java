@@ -23,6 +23,8 @@ public class OllamaService {
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
   /** Default Gemini model alias; always points at Google's current Flash model. */
+  static final String BUSY_MESSAGE = "Gemini is busy right now. Please try again in a few minutes.";
+
   static final String DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
 
   /** Max syllabus chars per Gemini request (~15k tokens in, leaves ample room for JSON out). */
@@ -41,6 +43,8 @@ public class OllamaService {
   private final RestClient restClient;
   private final RestClient geminiRestClient;
   private final QuickQueryProperties properties;
+  /** Pause before retry n (ms); package-private so tests can shorten it. */
+  long[] retryDelaysMs = {1_000, 3_000};
 
   @Autowired
   public OllamaService(QuickQueryProperties properties) {
@@ -188,6 +192,43 @@ public class OllamaService {
   public String answerStudentQuestion(String question, String subjectTitle,
       List<RetrievalService.Retrieved> sources, List<Turn> history) {
     return streamStudentAnswer(question, subjectTitle, sources, history, null);
+  }
+
+  private static final java.util.regex.Pattern FOLLOW_UP = java.util.regex.Pattern.compile(
+      "\\b(it|its|this|that|these|those|they|them|he|she|one|ones|above|previous|earlier|same|more|another|else|again|simpler|example)\\b",
+      java.util.regex.Pattern.CASE_INSENSITIVE);
+
+  /** True when a question probably cannot be searched on its own ("what about the second one?"). */
+  static boolean looksLikeFollowUp(String question, List<Turn> history) {
+    if (history == null || history.isEmpty() || question == null) return false;
+    int words = question.strip().split("\\s+").length;
+    return words <= 6 || (words <= 14 && FOLLOW_UP.matcher(question).find());
+  }
+
+  /**
+   * Rewrites a follow-up question into a standalone search query using the recent conversation,
+   * so retrieval finds the right course content. Returns the original question when it already
+   * stands alone or the model is unavailable.
+   */
+  public String standaloneQuery(String question, List<Turn> history) {
+    if (!looksLikeFollowUp(question, history)) return question;
+    StringBuilder convo = new StringBuilder();
+    List<Turn> recent = history.subList(Math.max(0, history.size() - 4), history.size());
+    for (Turn t : recent) {
+      convo.append("llm".equals(t.role()) ? "Assistant: " : "Student: ").append(abbreviate(t.content(), 500).strip()).append('\n');
+    }
+    String prompt = """
+        Rewrite the student's last message as one standalone search query that names the topic
+        explicitly, using the conversation for context. Reply with only the query, no quotes.
+
+        Conversation:
+        %sStudent's last message: %s
+
+        Standalone query:""".formatted(convo, question);
+    String rewritten = generateText(prompt, null);
+    if (rewritten == null) return question;
+    rewritten = rewritten.strip().replaceAll("^[\"'`]+|[\"'`]+$", "");
+    return rewritten.isBlank() || rewritten.length() > 300 ? question : rewritten + " " + question;
   }
 
   static final String NO_SOURCES_ANSWER = "No approved course materials are available yet for this subject. " +
@@ -401,6 +442,16 @@ public class OllamaService {
    * or null when the model is unavailable or its output is unusable.
    */
   public JsonNode generateQuiz(String subjectTitle, String topic, List<RetrievalService.Retrieved> sources, int count) {
+    return generateQuiz(subjectTitle, topic, sources, count, null, List.of());
+  }
+
+  /**
+   * Adaptive variant: {@code difficulty} ("foundational", "intermediate" or "challenging", may be
+   * null) tunes the questions to the student's level, and {@code missed} lists earlier questions the
+   * student got wrong so the new quiz tests those ideas again from a different angle.
+   */
+  public JsonNode generateQuiz(String subjectTitle, String topic, List<RetrievalService.Retrieved> sources, int count,
+      String difficulty, List<String> missed) {
     StringBuilder context = new StringBuilder();
     for (int i = 0; i < sources.size(); i++) {
       RetrievalService.Retrieved r = sources.get(i);
@@ -413,7 +464,7 @@ public class OllamaService {
 
         Write exactly %d multiple-choice questions that check real understanding of this topic
         (concepts, reasoning, applying a formula or definition), not trivia about the syllabus itself.
-        Base every question on the course sources below. Mix easy and harder questions.
+        Base every question on the course sources below. %s
         Each question has exactly 4 options, one of them correct. Make the wrong options plausible
         (common misconceptions). Vary the position of the correct option.
 
@@ -431,7 +482,7 @@ public class OllamaService {
 
         Course sources:
         %s
-        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count,
+        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count, levelInstruction(difficulty, missed),
         context.isEmpty() ? "(no course sources available)" : context.toString().strip());
     LlmJson result = generateJson(prompt);
     if (result.json() == null) {
@@ -439,6 +490,24 @@ public class OllamaService {
       return null;
     }
     return result.json();
+  }
+
+  static String levelInstruction(String difficulty, List<String> missed) {
+    StringBuilder sb = new StringBuilder();
+    if ("foundational".equals(difficulty)) {
+      sb.append("The student is struggling with this topic: keep the questions foundational (definitions, one-step reasoning) and make the explanations teach the idea.");
+    } else if ("challenging".equals(difficulty)) {
+      sb.append("The student mostly understands this topic: make the questions challenging (multi-step reasoning, edge cases, applying the idea to a new situation).");
+    } else if ("intermediate".equals(difficulty)) {
+      sb.append("The student partly understands this topic: use medium-difficulty questions that apply the ideas.");
+    } else {
+      sb.append("Mix easy and harder questions.");
+    }
+    if (missed != null && !missed.isEmpty()) {
+      sb.append(" The student previously got these questions wrong; test the same underlying ideas again from a different angle, without repeating the wording:");
+      for (String q : missed) sb.append("\n          - ").append(q.length() > 200 ? q.substring(0, 200) : q);
+    }
+    return sb.toString();
   }
 
   /** Largest file sent inline to a vision model (Gemini's inline request limit is 20 MB). */
@@ -533,6 +602,7 @@ public class OllamaService {
     if (hasGemini()) {
       LlmJson gemini = generateGeminiJson(prompt);
       if (gemini.json() != null) return gemini;
+      if (!ollamaConfigured()) return gemini;
       log.warn("Gemini JSON generation failed: {}. Trying Ollama.", gemini.error());
       LlmJson ollama = generateOllamaJson(prompt);
       if (ollama.json() != null) return ollama;
@@ -549,6 +619,14 @@ public class OllamaService {
     return generateOllamaText(prompt, fallback);
   }
 
+  /** Ollama counts as configured unless it is the untouched localhost default in production. */
+  private boolean ollamaConfigured() {
+    String url = properties.ollamaUrl();
+    if (url == null || url.isBlank()) return false;
+    boolean local = url.contains("localhost") || url.contains("127.0.0.1");
+    return !(local && properties.isProduction());
+  }
+
   private String geminiModel() {
     return properties.geminiModel() != null && !properties.geminiModel().isBlank()
         ? properties.geminiModel()
@@ -560,12 +638,51 @@ public class OllamaService {
     return bytes == null ? null : new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
   }
 
+  private String geminiFallbackModel() {
+    String m = properties.geminiFallbackModel();
+    return m == null || m.isBlank() || m.strip().equals(geminiModel()) ? null : m.strip();
+  }
+
+  /**
+   * Calls Gemini, retrying a few times with a short pause when it is overloaded (429/503) and
+   * then trying the fallback model. Other errors are not retried. Worst case adds a few seconds
+   * of waiting, so it composes safely with any job-level retry.
+   */
+  private JsonNode callGemini(String prompt, Map<String, Object> generationConfig) throws Exception {
+    List<String> models = new java.util.ArrayList<>();
+    models.add(geminiModel());
+    if (geminiFallbackModel() != null) models.add(geminiFallbackModel());
+    Exception last = null;
+    for (String model : models) {
+      for (int attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+        try {
+          JsonNode response = callGeminiModel(model, prompt, generationConfig);
+          if (!model.equals(models.get(0))) log.info("Gemini fallback model {} answered", model);
+          return response;
+        } catch (Exception e) {
+          if (!isOverload(e)) {
+            if (last == null) throw e;
+            // The fallback model itself failed (e.g. unknown model name): say so loudly, but keep
+            // reporting the original overload so the user sees "busy" rather than a confusing 404.
+            log.error("Gemini fallback model '{}' failed with a non-overload error, so it was not used. "
+                + "Check GEMINI_FALLBACK_MODEL is a valid model name: {}", model, abbreviate(e.getMessage(), 200));
+            throw last;
+          }
+          last = e;
+          log.warn("Gemini model {} overloaded (attempt {}): {}", model, attempt + 1, abbreviate(e.getMessage(), 120));
+          if (attempt < retryDelaysMs.length) Thread.sleep(retryDelaysMs[attempt]);
+        }
+      }
+    }
+    throw last;
+  }
+
   /**
    * Calls Gemini and returns a response envelope shaped like generateContent's. It uses the
    * streaming endpoint and reassembles the chunks, so a long generation keeps the connection
    * busy instead of sitting idle (idle connections get dropped or time out on hosted platforms).
    */
-  private JsonNode callGemini(String prompt, Map<String, Object> generationConfig) throws Exception {
+  private JsonNode callGeminiModel(String model, String prompt, Map<String, Object> generationConfig) throws Exception {
     Map<String, Object> request = Map.of(
         "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
         "generationConfig", generationConfig
@@ -575,14 +692,14 @@ public class OllamaService {
     String[] blocked = {""};
     boolean[] sawCandidate = {false};
     geminiRestClient.post()
-        .uri("/v1beta/models/" + geminiModel() + ":streamGenerateContent?alt=sse")
+        .uri("/v1beta/models/" + model + ":streamGenerateContent?alt=sse")
         .header("x-goog-api-key", properties.geminiApiKey())
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
         .exchange((req, res) -> {
           if (res.getStatusCode().isError()) {
             String err = new String(res.getBody().readNBytes(2_000), java.nio.charset.StandardCharsets.UTF_8);
-            throw new IllegalStateException("Gemini HTTP " + res.getStatusCode().value() + ": " + abbreviate(err, 300));
+            throw new GeminiHttpException(res.getStatusCode().value(), "Gemini HTTP " + res.getStatusCode().value() + ": " + abbreviate(err, 300));
           }
           readLines(res.getBody(), line -> {
             if (!line.startsWith("data:")) return;
@@ -607,6 +724,21 @@ public class OllamaService {
       candidate.put("finishReason", finish[0]);
     }
     return root;
+  }
+
+  /** A non-2xx reply from Gemini, kept as its own type so overload (429/503) can be retried. */
+  static final class GeminiHttpException extends IllegalStateException {
+    final int status;
+    GeminiHttpException(int status, String message) { super(message); this.status = status; }
+    boolean isOverload() { return status == 429 || status == 503; }
+  }
+
+  /** True when the failure is Gemini being busy (as opposed to a bad request or a bug). */
+  static boolean isOverload(Throwable e) {
+    for (Throwable t = e; t != null; t = t.getCause()) {
+      if (t instanceof GeminiHttpException g && g.isOverload()) return true;
+    }
+    return false;
   }
 
   /** Message with the root cause appended, so failures like timeouts are identifiable. */
@@ -654,6 +786,7 @@ public class OllamaService {
       log.info("Extracted JSON via Gemini model {}", geminiModel());
       return LlmJson.ok(raw, json);
     } catch (Exception e) {
+      if (isOverload(e)) return LlmJson.fail(null, BUSY_MESSAGE);
       return LlmJson.fail(null, "Gemini request failed (model " + geminiModel() + "): " + abbreviate(describe(e), 400));
     }
   }

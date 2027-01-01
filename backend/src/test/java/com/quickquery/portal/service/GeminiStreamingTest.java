@@ -53,7 +53,7 @@ class GeminiStreamingTest {
     try {
       var props = new QuickQueryProperties("eval-secret-eval-secret-eval-secret-0000", 3600, "target/x",
           "key", "gemini-flash-latest", "http://localhost:1", "llama3.1", "g", "o", "", "development", "", false, 0, 0,
-          "http://127.0.0.1:" + server.getAddress().getPort(), null);
+          "http://127.0.0.1:" + server.getAddress().getPort(), null, null);
       var svc = new OllamaService(props, 1000);
       Method m = OllamaService.class.getDeclaredMethod("generateGeminiJson", String.class);
       m.setAccessible(true);

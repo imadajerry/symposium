@@ -35,3 +35,4 @@ quickquery:
   ai-rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:20}
   gemini-base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
   ollama-vision-model: ${OLLAMA_VISION_MODEL:}
+  gemini-fallback-model: ${GEMINI_FALLBACK_MODEL:gemini-3.5-flash-lite}

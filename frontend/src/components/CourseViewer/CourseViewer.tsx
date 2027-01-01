@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
-import { AlertTriangle, BookOpen, Check, FileText, RefreshCw, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, FileText, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import GeneratedContentViewer from '../GeneratedContentViewer';
@@ -16,6 +16,7 @@ const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true })
     syllabi,
     materials,
     approveGeneratedContent,
+    rejectGeneratedContent,
     removeCourse,
     regenerateSyllabus,
   } = useData();
@@ -47,7 +48,7 @@ const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true })
   };
 
   const statusTone = (status: string) =>
-    status === 'approved' ? 'success' : status === 'ready_for_review' ? 'warning' : 'neutral';
+    status === 'approved' ? 'success' : status === 'ready_for_review' ? 'warning' : status === 'rejected' ? 'danger' : 'neutral';
 
   return (
     <div className="flex flex-col gap-5">
@@ -168,9 +169,14 @@ const CourseViewer: React.FC<{ showPicker?: boolean }> = ({ showPicker = true })
                           {content.status.replaceAll('_', ' ')}
                         </Badge>
                         {content.status === 'ready_for_review' && canManageCourses && (
-                          <Button size="sm" icon={<Check className="w-3.5 h-3.5" />} onClick={() => approveGeneratedContent(content.id)}>
-                            Approve &amp; publish
-                          </Button>
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="danger" icon={<X className="w-3.5 h-3.5" />} onClick={() => rejectGeneratedContent(content.id)}>
+                              Reject
+                            </Button>
+                            <Button size="sm" icon={<Check className="w-3.5 h-3.5" />} onClick={() => approveGeneratedContent(content.id)}>
+                              Approve &amp; publish
+                            </Button>
+                          </div>
                         )}
                       </div>
                       <GeneratedContentViewer contentJson={content.contentJson} />

@@ -67,7 +67,7 @@ const PracticeQuizModal: React.FC<PracticeQuizModalProps> = ({ subjectId, topic,
             <p className="text-xs font-semibold uppercase tracking-wide text-purple-600 flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> Practice quiz
             </p>
-            <h2 className="text-lg font-bold text-gray-800 mt-0.5">{topic}</h2>
+            <h2 className="text-lg font-bold text-gray-800 mt-0.5">{quiz?.topic || topic || 'Your weakest topic'}</h2>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100" aria-label="Close">
             <X className="w-5 h-5" />

@@ -1,6 +1,7 @@
 package com.quickquery.portal;
 
 import com.quickquery.portal.config.QuickQueryProperties;
+import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
 import java.util.Arrays;
 import java.util.List;
@@ -11,10 +12,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootApplication
 @EnableAsync
+@EnableScheduling
 public class KnowledgeSharingBackendApplication {
   private static final Logger log = LoggerFactory.getLogger(KnowledgeSharingBackendApplication.class);
 
@@ -23,7 +26,7 @@ public class KnowledgeSharingBackendApplication {
   }
 
   @Bean
-  CommandLineRunner seedDemoData(PortalRepository repository, PasswordEncoder passwordEncoder, QuickQueryProperties properties) {
+  CommandLineRunner seedDemoData(PortalRepository repository, GenerationJobRepository jobs, PasswordEncoder passwordEncoder, QuickQueryProperties properties) {
     return args -> {
       if (properties.shouldSeedDemoData()) {
         repository.seedDemoData(passwordEncoder);
@@ -38,9 +41,10 @@ public class KnowledgeSharingBackendApplication {
         log.error("SECURITY: the demo account admin@symposium.edu still has its public default password. "
             + "Change its password or delete it from the admin dashboard.");
       }
-      int reset = repository.resetStaleSyllabi();
-      if (reset > 0) {
-        log.info("Reset {} syllabi stuck in 'processing' from a previous run", reset);
+      // Generation jobs are durable: anything a previous instance left running goes back in the queue.
+      int requeued = jobs.requeueStale(0);
+      if (requeued > 0) {
+        log.info("Re-queued {} generation job(s) interrupted by a restart", requeued);
       }
     };
   }

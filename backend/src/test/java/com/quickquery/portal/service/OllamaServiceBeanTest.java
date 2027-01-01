@@ -12,7 +12,7 @@ class OllamaServiceBeanTest {
   void springCanCreateOllamaService() {
     var props = new QuickQueryProperties("eval-secret-eval-secret-eval-secret-0000", 3600, "target/x",
         "", "gemini-flash-latest", "http://localhost:11434", "llama3.1", "g", "o", "", "development", "", false, 0, 0,
-        null, null);
+        null, null, null);
     try (var ctx = new AnnotationConfigApplicationContext()) {
       ctx.registerBean(QuickQueryProperties.class, () -> props);
       ctx.register(OllamaService.class);

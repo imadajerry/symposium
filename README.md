@@ -190,8 +190,7 @@ mvn test
 
 ## Current Limitations
 
-- PDF and image text extraction are placeholders. Add Apache PDFBox and OCR when richer document ingestion is needed.
-- LLM processing is synchronous for v1. Move syllabus processing to a background job queue before production use.
+- Syllabus generation runs as a durable background job (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). Jobs retry up to 3 times, then show the error on the syllabus.
 - Local disk file storage is suitable for development only.
 - Peer threads are intentionally minimal and do not include advanced moderation or real-time updates.
-- Generated content requires teacher approval before students see it as approved material.
+- Generated content requires teacher approval before students see it: students only receive `approved` content, teachers can approve or reject it.

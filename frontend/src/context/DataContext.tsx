@@ -169,6 +169,12 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     }
   };
 
+  /** Teacher rejects generated content: it stays hidden from students. */
+  const rejectGeneratedContent = async (contentId: string) => {
+    await api.updateGeneratedContent(contentId, 'rejected');
+    if (activeCourseId) setGeneratedContent(await api.generatedContent(activeCourseId));
+  };
+
   /** Improvement 2: teacher marks a topic as covered. */
   const coverTopic = async (subjectId: string, topicId: string, coveredOn?: string) => {
     const updated = await api.coverTopic(subjectId, topicId, coveredOn);
@@ -268,6 +274,7 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     submitUnderstanding,
     syllabusTopics,
     coverTopic,
+    rejectGeneratedContent,
     regenerateSyllabus,
     activeCourseId,
     setActiveCourseId,
