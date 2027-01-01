@@ -60,7 +60,7 @@ const PracticeQuizModal: React.FC<PracticeQuizModalProps> = ({ subjectId, topic,
 
   // Portal to <body> so the overlay isn't trapped inside the (transformed) glass panel.
   return createPortal(
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
       <div className="bg-surface rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col">
         <div className="flex items-start justify-between gap-3 p-5 border-b border-line">
           <div>

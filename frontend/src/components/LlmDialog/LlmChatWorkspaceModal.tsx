@@ -182,7 +182,7 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-surface-muted backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-surface-muted animate-fade-in">
       <div className="w-full max-w-6xl h-[85vh] bg-surface rounded-2xl shadow-2xl flex border border-line overflow-hidden glass-panel">
         
         {/* Sidebar: LLM Conversations list */}
