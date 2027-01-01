@@ -117,10 +117,10 @@ const UnitBlock: React.FC<{
           const isSelected = item.topic.id === selectedId;
           const isNext = item.status === 'next';
           return (
-            <li key={item.topic.id} className="relative">
+            <li key={item.topic.id} className="relative py-1">
               {/* Path segments meet at the dot, so the line starts at the first topic and stops at the last. */}
-              {index > 0 && <span aria-hidden className="absolute -left-[30px] top-0 h-1/2 w-[2px] bg-line/40" />}
-              {index < unit.topics.length - 1 && <span aria-hidden className="absolute -left-[30px] top-1/2 bottom-0 w-[2px] bg-line/40" />}
+              {index > 0 && <span aria-hidden className="absolute -left-[30px] top-0 h-1/2 w-[2px] bg-line-strong/70" />}
+              {index < unit.topics.length - 1 && <span aria-hidden className="absolute -left-[30px] top-1/2 bottom-0 w-[2px] bg-line-strong/70" />}
               <span
                 aria-hidden
                 className={classNames(
@@ -133,12 +133,15 @@ const UnitBlock: React.FC<{
                 onClick={() => onSelect(item)}
                 aria-current={isSelected ? 'true' : undefined}
                 className={classNames(
-                  'w-full text-left flex items-baseline justify-between gap-4 rounded-ctl px-4 py-4 my-1 transition',
+                  'w-full text-left flex items-center justify-between gap-4 rounded-ctl px-4 py-4 transition',
                   isNext ? 'bg-surface border-ui border-line text-ink' : isSelected ? 'bg-surface-muted' : 'hover:bg-surface-muted/60',
                   item.status === 'todo' && !isSelected && 'text-ink-muted',
                 )}
               >
-                <span className={classNames('text-lg', isNext ? 'font-semibold' : 'font-medium')}>{item.topic.topicName}</span>
+                <span>
+                  {isNext && <span className="block text-[11px] font-bold uppercase tracking-widest text-brand-600 mb-0.5">You are here</span>}
+                  <span className={classNames('text-lg', isNext ? 'font-semibold' : 'font-medium')}>{item.topic.topicName}</span>
+                </span>
                 {label && <span className="text-sm font-semibold text-danger whitespace-nowrap">{label}</span>}
               </button>
             </li>
