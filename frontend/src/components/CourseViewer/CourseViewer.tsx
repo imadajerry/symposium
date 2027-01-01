@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, ChevronDown, ChevronRight, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Pencil, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
+import ContentEditor from '../ContentEditor';
 import GeneratedContentViewer from '../GeneratedContentViewer';
 import { Button, EmptyState } from '../ui';
 
@@ -15,6 +16,7 @@ const CourseViewer: React.FC = () => {
     materials,
     approveGeneratedContent,
     rejectGeneratedContent,
+    editGeneratedContent,
     removeCourse,
     regenerateSyllabus,
   } = useData();
@@ -24,6 +26,7 @@ const CourseViewer: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [openContent, setOpenContent] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   const handleRetry = async (syllabusId: string) => {
     if (!activeCourse) return;
@@ -124,6 +127,7 @@ const CourseViewer: React.FC = () => {
             {generatedContent.map((content) => {
               const open = openContent === content.id;
               const review = content.status === 'ready_for_review' && canManageCourses;
+              const editable = canManageCourses && ['ready_for_review', 'approved', 'rejected'].includes(content.status);
               return (
                 <li key={content.id}>
                   <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -132,10 +136,13 @@ const CourseViewer: React.FC = () => {
                       <span>{contentTitle(content)}</span>
                       <span className="text-sm text-ink-muted">{statusLabel(content.status)}</span>
                     </button>
-                    {review && (
+                    {(review || editable) && (
                       <div className="flex gap-3">
+                        {editable && <Button size="sm" variant="ghost" icon={<Pencil className="w-3.5 h-3.5" />} onClick={() => setEditing(content.id)}>Edit</Button>}
+                        {review && <>
                         <Button size="sm" variant="ghost" icon={<X className="w-3.5 h-3.5" />} onClick={() => rejectGeneratedContent(content.id)}>Reject</Button>
                         <Button size="sm" icon={<Check className="w-3.5 h-3.5" />} onClick={() => approveGeneratedContent(content.id)}>Approve &amp; publish</Button>
+                        </>}
                       </div>
                     )}
                   </div>
@@ -155,6 +162,18 @@ const CourseViewer: React.FC = () => {
           </ul>
         </section>
       )}
+
+      {editing && (() => {
+        const target = generatedContent.find((c) => c.id === editing);
+        return target ? (
+          <ContentEditor
+            contentJson={target.contentJson}
+            published={target.status === 'approved'}
+            onSave={(json) => editGeneratedContent(target.id, json)}
+            onClose={() => setEditing(null)}
+          />
+        ) : null;
+      })()}
 
       {showEnrollmentModal && <EnrollmentModal course={activeCourse} onClose={() => setShowEnrollmentModal(false)} />}
     </div>

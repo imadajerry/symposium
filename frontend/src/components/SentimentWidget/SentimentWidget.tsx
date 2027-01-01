@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
-import { CheckCircle2, Sparkles } from 'lucide-react';
+import { CheckCircle2, Download, Sparkles } from 'lucide-react';
 import PracticeQuizModal from '../PracticeQuiz';
 import { useData } from '../../context';
 import type { QuestionCluster, TeachingInsights, UnderstandingLevel } from '../../types';
@@ -44,6 +44,8 @@ const SentimentWidget: React.FC<SentimentWidgetProps> = ({ initialTopicId }) => 
   const [clusters, setClusters] = useState<QuestionCluster[] | null>(null);
   const [clustersLoading, setClustersLoading] = useState(false);
   const [clustersError, setClustersError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [quizFor, setQuizFor] = useState<{ topic: string; topicId: string | null } | null>(null);
 
   const loadClusters = async () => {
@@ -98,6 +100,19 @@ const SentimentWidget: React.FC<SentimentWidgetProps> = ({ initialTopicId }) => 
     setTags('');
     setIsCustom(false);
     setTimeout(() => setLastSubmission(null), 3000);
+  };
+
+  const download = async (kind: 'quiz-results' | 'understanding') => {
+    if (!activeCourseId) return;
+    setExporting(kind);
+    setExportError(null);
+    try {
+      await api.downloadExport(activeCourseId, kind);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'Could not download the file.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const sectionTitle = 'text-sm font-semibold text-ink-subtle';
@@ -173,6 +188,15 @@ const SentimentWidget: React.FC<SentimentWidgetProps> = ({ initialTopicId }) => 
               <p>{c.representative}</p>
             </div>
           ))}
+        </section>
+
+        <section className="space-y-group">
+          <h2 className="font-display text-2xl font-semibold">Export</h2>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" icon={<Download className="w-4 h-4" />} loading={exporting === 'quiz-results'} disabled={!activeCourseId} onClick={() => download('quiz-results')}>Quiz results</Button>
+            <Button variant="secondary" icon={<Download className="w-4 h-4" />} loading={exporting === 'understanding'} disabled={!activeCourseId} onClick={() => download('understanding')}>Class understanding</Button>
+          </div>
+          {exportError && <p className="text-danger text-sm">{exportError}</p>}
         </section>
       </div>
     );

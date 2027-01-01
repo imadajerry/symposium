@@ -215,6 +215,9 @@ public class PortalController {
     if (request.status() != null && !ContentReview.isTeacherSettable(request.status())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be ready_for_review, approved or rejected");
     }
+    if (request.contentJson() != null && !ContentReview.isValidEdit(request.contentJson())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Edited content must be a JSON object under 500 KB");
+    }
     GeneratedContent updated = repository.updateGeneratedContent(contentId, request.status(), request.contentJson());
     // Improvement 1: when approved, populate canonical syllabus_topics from content_json
     if ("approved".equals(updated.status())) {

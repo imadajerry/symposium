@@ -249,6 +249,8 @@ export interface DataContextType {
   generatedContent: GeneratedContent[];
   approveGeneratedContent: (contentId: string) => Promise<void>;
   rejectGeneratedContent: (contentId: string) => Promise<void>;
+  /** Teacher edits the generated content; the status stays as it is. */
+  editGeneratedContent: (contentId: string, contentJson: string) => Promise<void>;
   syllabi: Syllabus[];
   materials: Material[];
   conversations: Conversation[];
