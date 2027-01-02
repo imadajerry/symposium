@@ -140,6 +140,36 @@ export interface Question {
   replies: Reply[];
 }
 
+export interface DiscussionReply {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole?: Role;
+  content: string;
+  createdAt: string;
+  helpful: number;
+  iFoundHelpful: boolean;
+  isNew: boolean;
+  reports: number;
+}
+
+export interface DiscussionPost {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole?: Role;
+  content: string;
+  topicId?: string | null;
+  topicName?: string | null;
+  createdAt: string;
+  helpful: number;
+  iFoundHelpful: boolean;
+  acceptedReplyId?: string | null;
+  isNew: boolean;
+  reports: number;
+  replies: DiscussionReply[];
+}
+
 export interface Message {
   id: string;
   conversationId: string;

@@ -1,31 +1,51 @@
-import React, { useState } from 'react';
-import { CourseViewer, QuestionFeed, SentimentWidget, CourseUpload, LlmDialog, PeerThreads, Roadmap, SubjectTiles } from '../../components';
+import React, { useEffect, useRef, useState } from 'react';
+import { api } from '../../utils/api';
+import { CourseViewer, Discussion, SentimentWidget, CourseUpload, LlmDialog, Roadmap, SubjectTiles } from '../../components';
 import { DeadlineLine } from '../../components/Notices';
 import { TopBar } from '../../components/layout';
 import type { NavId } from '../../components/layout';
-import { Alert, Spinner, Tabs } from '../../components/ui';
+import { Alert, Spinner } from '../../components/ui';
 import { useAuth, useData } from '../../context';
 
 interface DashboardProps {
   onAdminClick?: () => void;
 }
 
-type DiscussTab = 'questions' | 'peers';
 const AI_CONTEXT: Record<NavId, string> = { roadmap: 'learning', materials: 'learning', discuss: 'discussions', insights: 'insights' };
 
 const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
   const { canManageCourses } = useAuth();
-  const { isLoading, error, questions, generatedContent, courses, activeCourseId, setActiveCourseId } = useData();
+  const { isLoading, error, generatedContent, courses, activeCourseId, setActiveCourseId } = useData();
   const [inSubject, setInSubject] = useState(false);
   const [page, setPage] = useState<NavId>('roadmap');
-  const [discussTab, setDiscussTab] = useState<DiscussTab>('questions');
   const [aiOpen, setAiOpen] = useState(false);
   const [showCourseUpload, setShowCourseUpload] = useState(false);
   const [ratingTopicId, setRatingTopicId] = useState<string | undefined>();
 
+  const [discussNews, setDiscussNews] = useState(0);
+
+  // Count posts with activity from others since Discuss was last opened; leaving Discuss marks it as seen.
+  const discussing = inSubject && page === 'discuss';
+  const openedDiscuss = useRef<string | null>(null);
+  useEffect(() => {
+    if (discussing && activeCourseId) {
+      openedDiscuss.current = activeCourseId;
+      return;
+    }
+    if (!inSubject || !activeCourseId) return;
+    let live = true;
+    const left = openedDiscuss.current;
+    openedDiscuss.current = null;
+    (left ? api.discussionSeen(left).catch(() => undefined) : Promise.resolve())
+      .then(() => api.discussionNews(activeCourseId))
+      .then((r) => { if (live) setDiscussNews(r.count); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [discussing, inSubject, activeCourseId]);
+
   const course = courses.find((c) => c.id === activeCourseId);
   const badges: Partial<Record<NavId, number>> = {
-    discuss: questions.filter((q) => !q.isAnswered).length,
+    discuss: discussing ? 0 : discussNews,
     materials: canManageCourses ? generatedContent.filter((g) => g.status === 'ready_for_review').length : 0,
   };
 
@@ -59,14 +79,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
           )}
           {inSubject && page === 'materials' && <div className="max-w-3xl mx-auto"><CourseViewer /></div>}
           {inSubject && page === 'discuss' && (
-            <div className="max-w-3xl mx-auto space-y-section">
-              <Tabs
-                items={[{ id: 'questions', label: 'Questions' }, { id: 'peers', label: 'Peer threads' }]}
-                value={discussTab}
-                onChange={setDiscussTab}
-              />
-              {isLoading ? <Spinner label="Loading…" /> : discussTab === 'questions' ? <QuestionFeed /> : <PeerThreads />}
-            </div>
+            <div className="max-w-3xl mx-auto">{isLoading ? <Spinner label="Loading…" /> : <Discussion key={activeCourseId} />}</div>
           )}
           {inSubject && page === 'insights' && (
             <div className="max-w-3xl mx-auto">{isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget initialTopicId={ratingTopicId} />}</div>

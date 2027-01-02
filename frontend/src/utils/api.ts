@@ -1,4 +1,5 @@
 import type {
+  DiscussionPost,
   AuthResponse,
   ClassGroup,
   Conversation,
@@ -328,6 +329,23 @@ export const api = {
     request<{ total: number; cards: Flashcard[] }>(`/subjects/${subjectId}/flashcards/due${deckId ? `?deckId=${deckId}` : ''}`),
   reviewFlashcard: (cardId: string, grade: FlashcardGrade) =>
     request<{ intervalDays: number; dueAt: string }>(`/flashcards/${cardId}/review`, { method: 'POST', body: JSON.stringify({ grade }) }),
+  discussion: (subjectId: string) => request<DiscussionPost[]>(`/subjects/${subjectId}/discussion`),
+  discussionNews: (subjectId: string) => request<{ count: number }>(`/subjects/${subjectId}/discussion/news`),
+  discussionSeen: (subjectId: string) => request<void>(`/subjects/${subjectId}/discussion/seen`, { method: 'PUT' }),
+  createPost: (subjectId: string, content: string, topicId?: string) =>
+    request<{ id: string }>(`/subjects/${subjectId}/discussion`, { method: 'POST', body: JSON.stringify({ content, topicId: topicId || null }) }),
+  createPostReply: (postId: string, content: string) =>
+    request<{ id: string }>(`/discussion/${postId}/replies`, { method: 'POST', body: JSON.stringify({ content }) }),
+  toggleHelpful: (type: 'question' | 'reply', id: string) =>
+    request<{ helpful: boolean }>(`/discussion/${type}/${id}/helpful`, { method: 'POST' }),
+  reportPost: (type: 'question' | 'reply', id: string) =>
+    request<void>(`/discussion/${type}/${id}/report`, { method: 'POST' }),
+  dismissReports: (type: 'question' | 'reply', id: string) =>
+    request<void>(`/discussion/${type}/${id}/dismiss-reports`, { method: 'POST' }),
+  setBestAnswer: (postId: string, replyId: string | null) =>
+    request<void>(`/discussion/${postId}/best-answer`, { method: 'PUT', body: JSON.stringify({ replyId }) }),
+  deletePost: (postId: string) => request<void>(`/discussion/${postId}`, { method: 'DELETE' }),
+  deletePostReply: (replyId: string) => request<void>(`/discussion/replies/${replyId}`, { method: 'DELETE' }),
 
   users: (search?: string) =>
     request<UserSummary[]>(`/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),
