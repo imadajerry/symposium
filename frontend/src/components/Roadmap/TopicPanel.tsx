@@ -12,7 +12,7 @@ interface TopicPanelProps {
   /** True once the person picked a topic. Small screens only show the sheet then. */
   explicit: boolean;
   onClose: () => void;
-  onAskAi: (topicName: string) => void;
+  onAskAi: (topicName: string, topicId: string) => void;
   onOpenMaterials: () => void;
   onOpenInsights: (topicId?: string) => void;
 }
@@ -63,7 +63,7 @@ const TopicPanel: React.FC<TopicPanelProps> = ({ item, signal, explicit, onClose
 
       <div className="mt-group flex flex-wrap items-center gap-x-6 gap-y-4">
         {primary}
-        <button onClick={() => onAskAi(topic.topicName)} className={link}>Ask the AI</button>
+        <button onClick={() => onAskAi(topic.topicName, topic.id)} className={link}>Ask the AI</button>
         <button onClick={onOpenMaterials} className={link}>Materials</button>
       </div>
     </aside>

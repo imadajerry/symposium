@@ -51,6 +51,8 @@ public final class ApiDtos {
   public record Question(UUID id, UUID subjectId, UUID userId, String authorName, String authorRole, String content, int upvotes, boolean isAnswered, Instant createdAt, List<Reply> replies) {}
   public record Reply(UUID id, UUID questionId, UUID userId, String authorName, String authorRole, String content, Instant createdAt) {}
   public record CreateTextRequest(@NotBlank String content) {}
+  /** A question to the AI assistant, with optional teaching mode and the topic the user has open. */
+  public record AskAssistantRequest(@NotBlank String content, String mode, UUID topicId) {}
 
   public record Conversation(UUID id, UUID subjectId, UUID ownerId, String ownerName, String title, String scope, Instant createdAt, List<Message> messages) {}
   public record CreateConversationRequest(UUID subjectId, @NotBlank String title, String scope) {}

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader, Send, Maximize2, ClipboardList, BarChart2, X } from 'lucide-react';
+import { Loader, Send, Maximize2, X } from 'lucide-react';
 import { useData } from '../../context';
-import type { Message } from '../../types';
+import { api } from '../../utils/api';
+import type { AskOptions, AssistantAction, AssistantSuggestion, Message } from '../../types';
+import PracticeQuizModal from '../PracticeQuiz';
 import { InteractiveContentRenderer } from './InteractiveContentRenderer';
 import { withoutPageContext } from './pageContext';
 import { LlmChatWorkspaceModal } from './LlmChatWorkspaceModal';
@@ -11,10 +13,12 @@ interface LlmDialogProps {
   onClose?: () => void;
   /** Fill the parent's height (right-hand dock) instead of rendering as a compact card. */
   docked?: boolean;
+  /** The topic the user has open, so answers and suggestions fit it. */
+  topicId?: string;
 }
 
-const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = false }) => {
-  const { conversations, startLlmConversation, sendConversationMessage, streamingReply } = useData();
+const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = false, topicId }) => {
+  const { conversations, startLlmConversation, sendConversationMessage, streamingReply, activeCourseId } = useData();
   const [draft, setDraft] = useState('');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isWaiting, setIsWaiting] = useState(false);
@@ -22,6 +26,19 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
   const [optimisticMessage, setOptimisticMessage] = useState<Message | null>(null);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [suggestions, setSuggestions] = useState<AssistantSuggestion[]>([]);
+  const [actions, setActions] = useState<AssistantAction[]>([]);
+  const [quiz, setQuiz] = useState<AssistantAction | null>(null);
+  const lastPrompt = useRef<string>('');
+
+  useEffect(() => {
+    if (!activeCourseId) return;
+    let cancelled = false;
+    api.assistantSuggestions(activeCourseId, topicId)
+      .then((s) => !cancelled && setSuggestions(s))
+      .catch(() => !cancelled && setSuggestions([]));
+    return () => { cancelled = true; };
+  }, [activeCourseId, topicId]);
 
   const llmConversations = useMemo(
     () => conversations.filter((conversation) => conversation.scope === 'llm'),
@@ -69,10 +86,12 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [displayMessages, isWaiting]);
 
-  const handleSend = async (contentToSend: string) => {
+  const handleSend = async (contentToSend: string, mode?: AskOptions['mode']) => {
     if (!contentToSend.trim() || isWaiting) return;
 
     setError(null);
+    setActions([]);
+    lastPrompt.current = contentToSend.trim();
     const content = contentToSend.trim();
     setDraft('');
 
@@ -95,7 +114,7 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
 
       const conversation = activeConversation ?? await startLlmConversation(content.slice(0, 30));
       setActiveConversationId(conversation.id);
-      await sendConversationMessage(conversation.id, finalContent);
+      await sendConversationMessage(conversation.id, finalContent, { mode, topicId, onActions: setActions });
     } catch (e) {
       console.error(e);
       setOptimisticMessage(null);
@@ -109,11 +128,6 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
     event.preventDefault();
     handleSend(draft);
   };
-
-  const sidebarSuggestedPrompts: { text: string; label: string; icon: React.ElementType }[] = [
-    { text: 'Explain syllabus', label: 'Explain syllabus', icon: ClipboardList },
-    { text: 'Explain the exam pattern', label: 'Exam pattern', icon: BarChart2 }
-  ];
 
   return (
     <div className={docked ? 'flex flex-col h-full min-h-0 p-4' : 'bg-surface border-ui border-line rounded-card p-4 flex flex-col'}>
@@ -176,26 +190,34 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
                 <p className="text-xs text-brand-600 font-semibold">AI is formulating answer...</p>
               </div>
             )}
+            {!isWaiting && !streamingReply?.text && displayMessages[displayMessages.length - 1]?.senderType === 'llm' && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs">
+                {actions.map((a) => (
+                  <button key={a.label} onClick={() => setQuiz(a)} className="font-medium text-brand-600 hover:underline">{a.label}</button>
+                ))}
+                {lastPrompt.current && (
+                  <>
+                    <button onClick={() => handleSend("Explain that more simply.", 'simple')} className="text-ink-muted hover:text-ink">Simpler</button>
+                    <button onClick={() => handleSend("Show me a worked example of that.", 'example')} className="text-ink-muted hover:text-ink">Example</button>
+                  </>
+                )}
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </>
         ) : (
-          <div className="py-4 text-center space-y-2">
-            <p className="text-xs text-ink-subtle">Ask a subject-related question to get started.</p>
-            {/* Quick suggested chips */}
-            <div className="flex justify-center gap-1.5">
-              {sidebarSuggestedPrompts.map((p, idx) => {
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => handleSend(p.text)}
-                    className="px-2.5 py-1 rounded-full border border-line hover:border-brand-500 hover:bg-brand-50 text-[11px] font-medium text-ink-muted hover:text-brand-600 transition-all flex items-center gap-1"
-                  >
-                    <Icon className="w-3 h-3 text-brand-600" />
-                    {p.label}
-                  </button>
-                );
-              })}
+          <div className="py-6 text-center space-y-4">
+            <p className="text-sm text-ink-muted">Ask anything about this subject.</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {suggestions.map((s) => (
+                <button
+                  key={s.label}
+                  onClick={() => handleSend(s.prompt, s.mode ?? undefined)}
+                  className="px-3 py-1.5 rounded-full border-ui border-line hover:bg-brand-50 text-xs text-ink-muted hover:text-ink transition-colors"
+                >
+                  {s.label}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -228,6 +250,10 @@ const LlmDialog: React.FC<LlmDialogProps> = ({ pageContext, onClose, docked = fa
           {isWaiting ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
         </button>
       </form>
+
+      {quiz && activeCourseId && (
+        <PracticeQuizModal subjectId={activeCourseId} topic={quiz.topic} topicId={quiz.topicId ?? null} onClose={() => setQuiz(null)} />
+      )}
 
       {/* Expanded Workspace Modal */}
       <LlmChatWorkspaceModal
