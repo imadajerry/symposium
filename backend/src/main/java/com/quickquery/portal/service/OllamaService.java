@@ -243,12 +243,22 @@ public class OllamaService {
    */
   public String streamStudentAnswer(String question, String subjectTitle,
       List<RetrievalService.Retrieved> sources, List<Turn> history, java.util.function.Consumer<String> onToken) {
+    return streamStudentAnswer(question, subjectTitle, sources, history, null, onToken);
+  }
+
+  /**
+   * As above, with {@code coaching}: private notes about the asker and the teaching mode to use
+   * (see {@link AssistantCoach}). Null or blank means a plain answer.
+   */
+  public String streamStudentAnswer(String question, String subjectTitle,
+      List<RetrievalService.Retrieved> sources, List<Turn> history, String coaching,
+      java.util.function.Consumer<String> onToken) {
     java.util.function.Consumer<String> sink = onToken == null ? t -> {} : onToken;
     if (sources == null || sources.isEmpty()) {
       sink.accept(NO_SOURCES_ANSWER);
       return NO_SOURCES_ANSWER;
     }
-    String prompt = answerPrompt(question, subjectTitle, sources, history);
+    String prompt = answerPrompt(question, subjectTitle, sources, history, coaching);
     String answer = onToken == null ? generateText(prompt, null) : streamText(prompt, sink);
     if (answer == null || answer.isBlank()) {
       sink.accept(MODEL_UNAVAILABLE_ANSWER);
@@ -260,7 +270,7 @@ public class OllamaService {
   }
 
   private String answerPrompt(String question, String subjectTitle,
-      List<RetrievalService.Retrieved> sources, List<Turn> history) {
+      List<RetrievalService.Retrieved> sources, List<Turn> history, String coaching) {
 
     StringBuilder context = new StringBuilder();
     for (int i = 0; i < sources.size(); i++) {
@@ -295,6 +305,7 @@ public class OllamaService {
         Course sources:
         %s
         """.formatted(subjectTitle != null ? subjectTitle : "Unknown Course", context.toString().strip())
+        + (coaching == null || coaching.isBlank() ? "" : "\nAbout the person asking (private, use to adapt your teaching):\n" + coaching.strip() + "\n")
         + (conversation.isEmpty() ? "" : "\nConversation so far:\n" + conversation)
         + "\nStudent question:\n" + question + "\n\nAnswer:";
     return prompt;
@@ -487,6 +498,35 @@ public class OllamaService {
     LlmJson result = generateJson(prompt);
     if (result.json() == null) {
       log.warn("Quiz generation failed: {}", result.error());
+      return null;
+    }
+    return result.json();
+  }
+
+  /**
+   * Flashcards plus a short summary. {@code material} is the text to learn from: retrieved course
+   * sources or the student's own notes.
+   */
+  public JsonNode generateFlashcards(String subjectTitle, String topic, String material, int count) {
+    String prompt = """
+        You are helping a student in the course "%s" revise the topic: %s
+
+        From the material below, write a short summary (3 to 5 sentences) and exactly %d flashcards.
+        Each flashcard tests ONE idea: the front is a clear question or term, the back is a concise
+        answer (at most two sentences). Use only the material; do not invent facts.
+
+        Output ONLY valid JSON with this schema:
+        {
+          "summary": "<3-5 sentence summary>",
+          "cards": [ { "front": "<question or term>", "back": "<answer>" } ]
+        }
+
+        Material:
+        %s
+        """.formatted(subjectTitle == null ? "this course" : subjectTitle, topic, count, material);
+    LlmJson result = generateJson(prompt);
+    if (result.json() == null) {
+      log.warn("Flashcard generation failed: {}", result.error());
       return null;
     }
     return result.json();

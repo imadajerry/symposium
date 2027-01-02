@@ -13,6 +13,7 @@ import type {
   UnderstandingAnalytics,
   UnderstandingEntry,
   UnderstandingLevel,
+  AskOptions,
 } from '../types';
 import { api, StreamUnavailableError } from '../utils/api';
 import { logger } from '../utils/config';
@@ -175,6 +176,14 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     if (activeCourseId) setGeneratedContent(await api.generatedContent(activeCourseId));
   };
 
+  const editGeneratedContent = async (contentId: string, contentJson: string) => {
+    await api.updateGeneratedContent(contentId, undefined, contentJson);
+    if (activeCourseId) {
+      setGeneratedContent(await api.generatedContent(activeCourseId));
+      setSyllabusTopics(await api.syllabusTopics(activeCourseId));
+    }
+  };
+
   /** Improvement 2: teacher marks a topic as covered. */
   const coverTopic = async (subjectId: string, topicId: string, coveredOn?: string) => {
     const updated = await api.coverTopic(subjectId, topicId, coveredOn);
@@ -196,23 +205,23 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     return conversation;
   };
 
-  const sendConversationMessage = async (conversationId: string, content: string) => {
+  const sendConversationMessage = async (conversationId: string, content: string, opts: AskOptions = {}) => {
     const isLlm = conversations.find((c) => c.id === conversationId)?.scope !== 'subject';
     if (isLlm) {
       setStreamingReply({ conversationId, text: '' });
       try {
         await api.streamMessage(conversationId, content, (piece) =>
-          setStreamingReply((prev) => ({ conversationId, text: (prev?.text ?? '') + piece })));
+          setStreamingReply((prev) => ({ conversationId, text: (prev?.text ?? '') + piece })), opts);
       } catch (err) {
         // Older backend without streaming, or a non-AI conversation: send the normal way.
         if (!(err instanceof StreamUnavailableError) || ![400, 404, 405].includes(err.status)) {
           setStreamingReply(null);
           throw err;
         }
-        await api.addMessage(conversationId, content);
+        await api.addMessage(conversationId, content, opts);
       }
     } else {
-      await api.addMessage(conversationId, content);
+      await api.addMessage(conversationId, content, opts);
     }
     try {
       if (activeCourseId) setConversations(await api.conversations(activeCourseId));
@@ -275,6 +284,7 @@ export const DataProvider = ({ children }: DataProviderProps) => {
     syllabusTopics,
     coverTopic,
     rejectGeneratedContent,
+    editGeneratedContent,
     regenerateSyllabus,
     activeCourseId,
     setActiveCourseId,

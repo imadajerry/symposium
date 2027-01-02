@@ -24,6 +24,18 @@ public final class ContentReview {
 
   private ContentReview() {}
 
+  private static final int MAX_EDIT_CHARS = 500_000;
+
+  /** A teacher's edited content must be a JSON object of sane size (it is stored as jsonb and shown to students). */
+  public static boolean isValidEdit(String json) {
+    if (json == null || json.length() > MAX_EDIT_CHARS) return false;
+    try {
+      return new tools.jackson.databind.ObjectMapper().readTree(json).isObject();
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
   public static boolean isTeacherSettable(String status) {
     return status != null && TEACHER_SETTABLE.contains(status);
   }

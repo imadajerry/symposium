@@ -80,13 +80,24 @@ export interface Syllabus {
   isTruncated?: boolean;
 }
 
+export type MaterialKind = 'notes' | 'study_material' | 'past_paper';
+
 export interface Material {
   id: string;
   subjectId: string;
   title: string;
   fileName: string;
   contentType: string;
+  kind: MaterialKind;
+  year?: number | null;
+  topic?: string | null;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploaderName: string;
+  uploaderRole: string;
   createdAt: Date | string;
+  /** Only on search results: the passage that matched. */
+  snippet?: string | null;
 }
 
 export interface GeneratedContent {
@@ -138,6 +149,36 @@ export interface Question {
   upvotes: number;
   isAnswered: boolean;
   replies: Reply[];
+}
+
+export interface DiscussionReply {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole?: Role;
+  content: string;
+  createdAt: string;
+  helpful: number;
+  iFoundHelpful: boolean;
+  isNew: boolean;
+  reports: number;
+}
+
+export interface DiscussionPost {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorRole?: Role;
+  content: string;
+  topicId?: string | null;
+  topicName?: string | null;
+  createdAt: string;
+  helpful: number;
+  iFoundHelpful: boolean;
+  acceptedReplyId?: string | null;
+  isNew: boolean;
+  reports: number;
+  replies: DiscussionReply[];
 }
 
 export interface Message {
@@ -249,11 +290,13 @@ export interface DataContextType {
   generatedContent: GeneratedContent[];
   approveGeneratedContent: (contentId: string) => Promise<void>;
   rejectGeneratedContent: (contentId: string) => Promise<void>;
+  /** Teacher edits the generated content; the status stays as it is. */
+  editGeneratedContent: (contentId: string, contentJson: string) => Promise<void>;
   syllabi: Syllabus[];
   materials: Material[];
   conversations: Conversation[];
   startLlmConversation: (title: string) => Promise<Conversation>;
-  sendConversationMessage: (conversationId: string, content: string) => Promise<void>;
+  sendConversationMessage: (conversationId: string, content: string, opts?: AskOptions) => Promise<void>;
   /** The AI answer currently being streamed in, if any. */
   streamingReply: { conversationId: string; text: string } | null;
   peerThreads: Conversation[];
@@ -271,3 +314,40 @@ export interface DataContextType {
   activeCourseId: string | null;
   setActiveCourseId: (id: string | null) => void;
 }
+
+export interface Flashcard {
+  id: string;
+  deckId: string;
+  deckTitle: string;
+  front: string;
+  back: string;
+  dueAt: string;
+}
+
+export interface FlashcardDeck {
+  id: string;
+  title: string;
+  summary: string;
+  source: 'topic' | 'notes';
+  cardCount: number;
+  dueCount: number;
+  createdAt: string;
+}
+
+export interface FlashcardDeckView {
+  deck: FlashcardDeck;
+  cards: Flashcard[];
+}
+
+export type FlashcardGrade = 'again' | 'hard' | 'good' | 'easy';
+
+/** How the assistant should teach, and what the user has open. */
+export interface AskOptions {
+  mode?: 'simple' | 'example' | 'hint' | 'summary' | 'teach';
+  topicId?: string;
+  onActions?: (actions: AssistantAction[]) => void;
+}
+/** A one-tap prompt that fits the current screen. */
+export interface AssistantSuggestion { label: string; prompt: string; mode?: AskOptions['mode'] | null }
+/** A follow-up offered after an answer, e.g. a practice quiz. */
+export interface AssistantAction { type: 'quiz'; label: string; topic: string; topicId?: string | null }

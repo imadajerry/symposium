@@ -292,21 +292,6 @@ public class PortalRepository {
     return jdbc.update("update syllabi set status = 'uploaded', error_message = 'Reset: server restarted during processing', updated_at = now() where status = 'processing'");
   }
 
-  public Material saveMaterial(UUID subjectId, UUID uploadedBy, String title, String fileName, String contentType, String storagePath, String extractedText) {
-    return jdbc.queryForObject("""
-        insert into course_materials (subject_id, uploaded_by, title, file_name, content_type, storage_path, extracted_text)
-        values (?, ?, ?, ?, ?, ?, ?)
-        returning id, subject_id, title, file_name, content_type, created_at
-        """, this::mapMaterial, subjectId, uploadedBy, title, fileName, contentType, storagePath, extractedText);
-  }
-
-  public List<Material> listMaterials(UUID subjectId) {
-    return jdbc.query("""
-        select id, subject_id, title, file_name, content_type, created_at
-        from course_materials where subject_id = ? order by created_at desc
-        """, this::mapMaterial, subjectId);
-  }
-
   /** Improvement 6: accepts rawLlmResponse and persists it alongside content_json. */
   public GeneratedContent saveGeneratedContent(UUID subjectId, UUID syllabusId, String status, String contentJson, String rawLlmResponse, String errorMessage) {
     return jdbc.queryForObject("""
@@ -330,8 +315,16 @@ public class PortalRepository {
         String.class, generatedContentId);
     if (contentJson == null || contentJson.isBlank()) return 0;
 
-    // Clear existing topics from this generated_content row before re-populating
-    jdbc.update("delete from syllabus_topics where generated_content_id = ?", generatedContentId);
+    // Sync rather than wipe: a topic that is kept (same module and name) keeps its id, so a teacher's
+    // "covered on" date and students' ratings survive an edit of the content.
+    record Existing(UUID id, String module, String name) {}
+    java.util.Map<String, java.util.ArrayDeque<UUID>> existing = new java.util.HashMap<>();
+    for (Existing e : jdbc.query(
+        "select id, module_title, topic_name from syllabus_topics where generated_content_id = ?",
+        (rs, n) -> new Existing(rs.getObject("id", UUID.class), rs.getString("module_title"), rs.getString("topic_name")),
+        generatedContentId)) {
+      existing.computeIfAbsent(String.valueOf(e.module()) + '\u0000' + e.name(), k -> new java.util.ArrayDeque<>()).add(e.id());
+    }
 
     int count = 0;
     try {
@@ -346,14 +339,23 @@ public class PortalRepository {
             for (JsonNode topic : topics) {
               String topicName = topic.isTextual() ? topic.asText() : topic.toString();
               if (topicName == null || topicName.isBlank()) continue;
-              jdbc.update("""
-                  insert into syllabus_topics (subject_id, generated_content_id, module_title, topic_name, sort_order)
-                  values (?, ?, ?, ?, ?)
-                  """, subjectId, generatedContentId, moduleTitle, topicName, sortBase++);
+              var keep = existing.get(String.valueOf(moduleTitle) + '\u0000' + topicName);
+              if (keep != null && !keep.isEmpty()) {
+                jdbc.update("update syllabus_topics set sort_order = ? where id = ?", sortBase++, keep.poll());
+              } else {
+                jdbc.update("""
+                    insert into syllabus_topics (subject_id, generated_content_id, module_title, topic_name, sort_order)
+                    values (?, ?, ?, ?, ?)
+                    """, subjectId, generatedContentId, moduleTitle, topicName, sortBase++);
+              }
               count++;
             }
           }
         }
+      }
+      // Only topics that are no longer in the content are removed.
+      for (var leftover : existing.values()) {
+        for (UUID id : leftover) jdbc.update("delete from syllabus_topics where id = ?", id);
       }
     } catch (Exception e) {
       log.warn("Failed to parse content_json for syllabus_topics population (contentId={}): {}", generatedContentId, e.getMessage());
@@ -701,10 +703,6 @@ public class PortalRepository {
         charCount,
         isTruncated
     );
-  }
-
-  private Material mapMaterial(ResultSet rs, int rowNum) throws SQLException {
-    return new Material(rs.getObject("id", UUID.class), rs.getObject("subject_id", UUID.class), rs.getString("title"), rs.getString("file_name"), rs.getString("content_type"), instant(rs, "created_at"));
   }
 
   private GeneratedContent mapGeneratedContent(ResultSet rs, int rowNum) throws SQLException {

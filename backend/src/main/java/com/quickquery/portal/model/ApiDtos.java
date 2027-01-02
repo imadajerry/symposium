@@ -32,7 +32,9 @@ public final class ApiDtos {
   public record EnrolledUser(UUID id, String name, String email, String role, String avatar, String enrollmentRole) {}
 
   public record Syllabus(UUID id, UUID subjectId, String fileName, String contentType, String status, String errorMessage, Instant createdAt, Integer charCount, Boolean isTruncated) {}
-  public record Material(UUID id, UUID subjectId, String title, String fileName, String contentType, Instant createdAt) {}
+  /** A study-library file. kind is notes, study_material or past_paper; snippet is only set for search results. */
+  public record Material(UUID id, UUID subjectId, String title, String fileName, String contentType, String kind, Integer year, String topic,
+      long sizeBytes, UUID uploadedBy, String uploaderName, String uploaderRole, Instant createdAt, String snippet) {}
   public record GeneratedContent(UUID id, UUID subjectId, UUID syllabusId, String status, String contentJson, String errorMessage, Instant createdAt, Instant updatedAt) {}
   public record UpdateGeneratedContentRequest(String status, String contentJson) {}
 
@@ -51,6 +53,8 @@ public final class ApiDtos {
   public record Question(UUID id, UUID subjectId, UUID userId, String authorName, String authorRole, String content, int upvotes, boolean isAnswered, Instant createdAt, List<Reply> replies) {}
   public record Reply(UUID id, UUID questionId, UUID userId, String authorName, String authorRole, String content, Instant createdAt) {}
   public record CreateTextRequest(@NotBlank String content) {}
+  /** A question to the AI assistant, with optional teaching mode and the topic the user has open. */
+  public record AskAssistantRequest(@NotBlank String content, String mode, UUID topicId) {}
 
   public record Conversation(UUID id, UUID subjectId, UUID ownerId, String ownerName, String title, String scope, Instant createdAt, List<Message> messages) {}
   public record CreateConversationRequest(UUID subjectId, @NotBlank String title, String scope) {}

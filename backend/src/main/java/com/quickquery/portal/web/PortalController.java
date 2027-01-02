@@ -2,6 +2,7 @@ package com.quickquery.portal.web;
 
 import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
+import com.quickquery.portal.service.AssistantCoach;
 import com.quickquery.portal.service.ContentReview;
 import com.quickquery.portal.data.QuizRepository;
 import com.quickquery.portal.service.EmbeddingService;
@@ -51,9 +52,12 @@ public class PortalController {
   private final QuizService quizService;
   private final QuizRepository quizRepository;
   private final GenerationJobRepository jobs;
+  private final com.quickquery.portal.data.NoticeRepository notices;
 
   public PortalController(PortalRepository repository, FileStorageService fileStorage, OllamaService ollama, ContentGenerationService contentGeneration, RetrievalService retrieval,
-      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings) {
+      QuizService quizService, QuizRepository quizRepository, GenerationJobRepository jobs, EmbeddingService embeddings,
+      com.quickquery.portal.data.NoticeRepository notices) {
+    this.notices = notices;
     this.embeddings = embeddings;
     this.jobs = jobs;
     this.quizService = quizService;
@@ -176,28 +180,6 @@ public class PortalController {
     return repository.listSyllabi(subjectId);
   }
 
-  @PostMapping("/subjects/{subjectId}/materials")
-  public Material uploadMaterial(
-      @AuthenticationPrincipal ApiUser user,
-      @PathVariable UUID subjectId,
-      @RequestParam MultipartFile file,
-      @RequestParam(required = false) String title
-  ) {
-    requireSubjectAccess(user, subjectId);
-    StoredFile storedFile = fileStorage.store(subjectId, file);
-    Material material = repository.saveMaterial(subjectId, user.id(), title == null || title.isBlank() ? storedFile.fileName() : title, storedFile.fileName(), storedFile.contentType(), storedFile.storagePath(), storedFile.extractedText());
-    if (repository.canManageSubject(user, subjectId)) {
-      retrieval.reindexSubjectAsync(subjectId);  // make the material searchable by the AI assistant
-    }
-    return material;
-  }
-
-  @GetMapping("/subjects/{subjectId}/materials")
-  public List<Material> materials(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
-    requireSubjectAccess(user, subjectId);
-    return repository.listMaterials(subjectId);
-  }
-
   @GetMapping("/subjects/{subjectId}/generated-content")
   public List<GeneratedContent> generatedContent(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
     requireSubjectAccess(user, subjectId);
@@ -214,6 +196,9 @@ public class PortalController {
     requireSubjectManager(user, contentSubjectId);
     if (request.status() != null && !ContentReview.isTeacherSettable(request.status())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status must be ready_for_review, approved or rejected");
+    }
+    if (request.contentJson() != null && !ContentReview.isValidEdit(request.contentJson())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Edited content must be a JSON object under 500 KB");
     }
     GeneratedContent updated = repository.updateGeneratedContent(contentId, request.status(), request.contentJson());
     // Improvement 1: when approved, populate canonical syllabus_topics from content_json
@@ -310,7 +295,10 @@ public class PortalController {
   public Reply reply(@AuthenticationPrincipal ApiUser user, @PathVariable UUID questionId, @Valid @RequestBody CreateTextRequest request) {
     UUID subjectId = repository.findQuestionSubjectId(questionId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     requireSubjectAccess(user, subjectId);
-    return repository.addReply(questionId, user.id(), request.content());
+    Reply reply = repository.addReply(questionId, user.id(), request.content());
+    notices.questionAuthor(questionId).filter(asker -> !asker.equals(user.id()))
+        .ifPresent(asker -> notices.alertUser(asker, subjectId, "answer", "Your question has an answer"));
+    return reply;
   }
 
   @GetMapping("/subjects/{subjectId}/conversations")
@@ -330,7 +318,7 @@ public class PortalController {
   }
 
   @PostMapping("/conversations/{conversationId}/messages")
-  public Message addMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId, @Valid @RequestBody CreateTextRequest request) {
+  public Message addMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId, @Valid @RequestBody AskAssistantRequest request) {
     Conversation conversation = writableConversation(user, conversationId);
     Message userMessage = repository.addMessage(conversationId, user.id(), "user", request.content());
     if ("llm".equals(conversation.scope())) {
@@ -339,10 +327,10 @@ public class PortalController {
       List<OllamaService.Turn> history = conversation.messages().stream()
           .map(m -> new OllamaService.Turn(m.senderType(), m.content()))
           .toList();
-      String answer = ollama.answerStudentQuestion(
+      String answer = ollama.streamStudentAnswer(
           request.content(), subjectTitle,
           retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)),
-          history);
+          history, coaching(user, conversation.subjectId(), request), null);
       repository.addMessage(conversationId, null, "llm", answer);
     }
     return userMessage;
@@ -355,7 +343,7 @@ public class PortalController {
    */
   @PostMapping(value = "/conversations/{conversationId}/messages/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   public SseEmitter streamMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId,
-      @Valid @RequestBody CreateTextRequest request, HttpServletResponse response) {
+      @Valid @RequestBody AskAssistantRequest request, HttpServletResponse response) {
     Conversation conversation = writableConversation(user, conversationId);
     if (!"llm".equals(conversation.scope())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only AI conversations can be streamed");
@@ -372,7 +360,10 @@ public class PortalController {
             .toList();
         String answer = ollama.streamStudentAnswer(request.content(), subjectTitle,
             retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)), history,
+            coaching(user, conversation.subjectId(), request),
             piece -> send(emitter, "token", Map.of("t", piece)));
+        List<AssistantCoach.Action> actions = assistantActions(user, conversation.subjectId(), request);
+        if (!actions.isEmpty()) send(emitter, "actions", actions);
         Message saved = repository.addMessage(conversationId, null, "llm", answer);
         send(emitter, "done", saved);
         emitter.complete();
@@ -389,6 +380,39 @@ public class PortalController {
       }
     });
     return emitter;
+  }
+
+  /** One-tap prompts that fit what the user is looking at (their own ratings, or the class picture for teachers). */
+  @GetMapping("/subjects/{subjectId}/assistant/suggestions")
+  public List<AssistantCoach.Suggestion> assistantSuggestions(@AuthenticationPrincipal ApiUser user,
+      @PathVariable UUID subjectId, @RequestParam(required = false) UUID topicId) {
+    requireSubjectAccess(user, subjectId);
+    String topic = topicName(subjectId, topicId);
+    if (repository.canManageSubject(user, subjectId)) {
+      return AssistantCoach.teacherSuggestions(topic, repository.analytics(subjectId).topics());
+    }
+    return AssistantCoach.studentSuggestions(topic, quizService.recommend(subjectId, user.id()));
+  }
+
+  private String topicName(UUID subjectId, UUID topicId) {
+    if (topicId == null) return null;
+    return repository.listSyllabusTopics(subjectId).stream()
+        .filter(t -> t.id().equals(topicId)).map(t -> t.topicName()).findFirst().orElse(null);
+  }
+
+  /** Teaching mode plus private notes about the asker. Students get only their own data; teachers only class averages. */
+  private String coaching(ApiUser user, UUID subjectId, AskAssistantRequest request) {
+    String topic = topicName(subjectId, request.topicId());
+    String about = repository.canManageSubject(user, subjectId)
+        ? AssistantCoach.teacherContext(topic, repository.analytics(subjectId).topics())
+        : AssistantCoach.studentContext(topic, quizService.recommend(subjectId, user.id()));
+    return (about + "\n" + AssistantCoach.modeInstruction(request.mode())).strip();
+  }
+
+  private List<AssistantCoach.Action> assistantActions(ApiUser user, UUID subjectId, AskAssistantRequest request) {
+    if (repository.canManageSubject(user, subjectId)) return List.of();
+    return AssistantCoach.studentActions(request.content(), topicName(subjectId, request.topicId()), request.topicId(),
+        quizService.recommend(subjectId, user.id()));
   }
 
   private static final java.util.concurrent.ExecutorService STREAM_EXECUTOR =

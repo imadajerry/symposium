@@ -1,129 +1,105 @@
-import React, { useState } from 'react';
-import { Plus, Bot, X } from 'lucide-react';
-import {
-  CourseViewer,
-  QuestionFeed,
-  SentimentWidget,
-  Header,
-  CourseUpload,
-  LlmDialog,
-  PeerThreads,
-} from '../../components';
+import React, { useEffect, useRef, useState } from 'react';
+import { api } from '../../utils/api';
+import { CourseViewer, Discussion, SentimentWidget, CourseUpload, LlmDialog, Roadmap, SubjectTiles } from '../../components';
+import { DeadlineLine } from '../../components/Notices';
+import { TopBar } from '../../components/layout';
+import type { NavId } from '../../components/layout';
+import { Alert, Spinner } from '../../components/ui';
 import { useAuth, useData } from '../../context';
 
 interface DashboardProps {
   onAdminClick?: () => void;
 }
 
+const AI_CONTEXT: Record<NavId, string> = { roadmap: 'learning', materials: 'learning', discuss: 'discussions', insights: 'insights' };
+
 const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
   const { canManageCourses } = useAuth();
-  const { isLoading, error } = useData();
+  const { isLoading, error, generatedContent, courses, activeCourseId, setActiveCourseId } = useData();
+  const [inSubject, setInSubject] = useState(false);
+  const [page, setPage] = useState<NavId>('roadmap');
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState<string | undefined>();
   const [showCourseUpload, setShowCourseUpload] = useState(false);
-  const [activeTab, setActiveTab] = useState<'learning' | 'discussions' | 'insights'>('learning');
-  const [isLlmOpen, setIsLlmOpen] = useState(false);
+  const [ratingTopicId, setRatingTopicId] = useState<string | undefined>();
+
+  const [discussNews, setDiscussNews] = useState(0);
+
+  // Count posts with activity from others since Discuss was last opened; leaving Discuss marks it as seen.
+  const discussing = inSubject && page === 'discuss';
+  const openedDiscuss = useRef<string | null>(null);
+  useEffect(() => {
+    if (discussing && activeCourseId) {
+      openedDiscuss.current = activeCourseId;
+      return;
+    }
+    if (!inSubject || !activeCourseId) return;
+    let live = true;
+    const left = openedDiscuss.current;
+    openedDiscuss.current = null;
+    (left ? api.discussionSeen(left).catch(() => undefined) : Promise.resolve())
+      .then(() => api.discussionNews(activeCourseId))
+      .then((r) => { if (live) setDiscussNews(r.count); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [discussing, inSubject, activeCourseId]);
+
+  const course = courses.find((c) => c.id === activeCourseId);
+  const badges: Partial<Record<NavId, number>> = {
+    discuss: discussing ? 0 : discussNews,
+    materials: canManageCourses ? generatedContent.filter((g) => g.status === 'ready_for_review').length : 0,
+  };
+
+  const openSubject = (id: string) => {
+    setActiveCourseId(id);
+    setPage('roadmap');
+    setInSubject(true);
+  };
+  const go = (id: NavId) => { setPage(id); setInSubject(true); };
 
   return (
-    <div className="min-h-screen p-4 md:p-8 flex flex-col gap-4 max-w-[1600px] mx-auto relative">
-      <Header onAdminClick={onAdminClick} />
+    <div className="min-h-screen">
+      <TopBar
+        subjectTitle={inSubject ? course?.title : undefined}
+        active={page}
+        onNavigate={setPage}
+        onHome={() => setInSubject(false)}
+        badges={badges}
+        onAdminClick={onAdminClick}
+        onToggleAi={() => { setAiTopic(undefined); setAiOpen((v) => !v); }}
+      />
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-page pb-40">
+        {error && <Alert tone="error">{error}</Alert>}
+
+        <div key={inSubject ? page : 'home'} className="animate-fade-in">
+          {!inSubject && <SubjectTiles onOpen={openSubject} onAddCourse={canManageCourses ? () => setShowCourseUpload(true) : undefined} />}
+          {inSubject && page === 'roadmap' && <DeadlineLine />}
+          {inSubject && page === 'roadmap' && (
+            <Roadmap onAskAi={(_name, topicId) => { setAiTopic(topicId); setAiOpen(true); }} onOpenMaterials={() => go('materials')} onOpenInsights={(topicId) => { setRatingTopicId(topicId); go('insights'); }} />
+          )}
+          {inSubject && page === 'materials' && <div className="max-w-3xl mx-auto"><CourseViewer /></div>}
+          {inSubject && page === 'discuss' && (
+            <div className="max-w-3xl mx-auto">{isLoading ? <Spinner label="Loading…" /> : <Discussion key={activeCourseId} />}</div>
+          )}
+          {inSubject && page === 'insights' && (
+            <div className="max-w-3xl mx-auto">{isLoading ? <Spinner label="Loading insights…" /> : <SentimentWidget initialTopicId={ratingTopicId} />}</div>
+          )}
         </div>
-      )}
-
-      {/* Action Bar & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 mb-2">
-        <div className="flex items-center gap-6 overflow-x-auto">
-          <button 
-            onClick={() => setActiveTab('learning')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'learning' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Learning Material
-          </button>
-          <button 
-            onClick={() => setActiveTab('discussions')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'discussions' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Discussions & Q&A
-          </button>
-          <button 
-            onClick={() => setActiveTab('insights')}
-            className={`whitespace-nowrap pb-3 px-1 font-medium text-sm transition-colors border-b-2 ${activeTab === 'insights' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
-          >
-            Insights
-          </button>
-        </div>
-
-        {/* Add Course Button (Teachers/Admins only) */}
-        {canManageCourses && (
-          <div className="flex justify-end pb-2">
-            <button
-              onClick={() => setShowCourseUpload(true)}
-              className="btn-primary flex items-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Add Course
-            </button>
-          </div>
-        )}
-      </div>
-
-      <main className="flex-1 min-h-[700px]">
-        {activeTab === 'learning' && (
-          <div className="h-full animate-in fade-in duration-500">
-            <CourseViewer />
-          </div>
-        )}
-
-        {activeTab === 'discussions' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-280px)] min-h-[600px] animate-in fade-in duration-500">
-            <div className="lg:col-span-8 h-full flex flex-col">
-              {isLoading ? (
-                <div className="glass-panel p-6 text-gray-500">Loading backend data...</div>
-              ) : (
-                <QuestionFeed />
-              )}
-            </div>
-            <div className="lg:col-span-4 h-full flex flex-col gap-4 overflow-y-auto">
-              {!isLoading && <PeerThreads />}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'insights' && (
-          <div className="max-w-4xl mx-auto animate-in fade-in duration-500">
-            {isLoading ? (
-              <div className="glass-panel p-6 text-gray-500">Loading backend data...</div>
-            ) : (
-              <SentimentWidget />
-            )}
-          </div>
-        )}
       </main>
 
-      {/* Floating LLM Dialog */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-        {isLlmOpen && (
-          <div className="w-80 sm:w-96 shadow-2xl rounded-2xl overflow-hidden bg-white/50 backdrop-blur-xl border border-white/60 mb-4 animate-in slide-in-from-bottom-4 duration-300 relative">
-            <LlmDialog pageContext={activeTab} onClose={() => setIsLlmOpen(false)} />
-          </div>
-        )}
-        <button 
-          onClick={() => setIsLlmOpen(!isLlmOpen)}
-          className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/30 hover:scale-105 transition-all duration-300 ${isLlmOpen ? 'bg-gray-800 text-white shadow-gray-500/30 rotate-180' : 'btn-primary'}`}
-          title="AI Learning Assistant"
-        >
-          {isLlmOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
-        </button>
-      </div>
+      {/* The AI assistant opens on request and slides over the page. */}
+      {aiOpen && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setAiOpen(false)} aria-hidden />
+          <aside aria-label="AI assistant" className="fixed inset-y-0 right-0 z-50 w-[min(100vw,26rem)] bg-canvas border-l-ui border-line shadow-pop flex flex-col">
+            <LlmDialog docked topicId={aiTopic} pageContext={AI_CONTEXT[inSubject ? page : 'roadmap']} onClose={() => setAiOpen(false)} />
+          </aside>
+        </>
+      )}
 
-      {/* Course Upload Modal */}
       {showCourseUpload && (
-        <CourseUpload
-          onClose={() => setShowCourseUpload(false)}
-          onSuccess={() => setShowCourseUpload(false)}
-        />
+        <CourseUpload onClose={() => setShowCourseUpload(false)} onSuccess={() => setShowCourseUpload(false)} />
       )}
     </div>
   );

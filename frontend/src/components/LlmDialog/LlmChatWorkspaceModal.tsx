@@ -1,15 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Bot,
   Send,
   Loader,
   X,
   Plus,
-  MessageSquare,
-  Sparkles,
-  Clock,
-  User,
   ClipboardList,
   Target,
   BarChart2,
@@ -41,7 +36,7 @@ interface LlmChatWorkspaceModalProps {
 export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
   isOpen,
   onClose,
-  conversations,
+  conversations: allConversations,
   activeConversationId,
   setActiveConversationId,
   startLlmConversation,
@@ -58,14 +53,14 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const llmConversations = useMemo(
-    () => conversations.filter((c) => c.scope === 'llm'),
-    [conversations]
+  const conversations = useMemo(
+    () => allConversations.filter((c) => c.scope === 'llm'),
+    [allConversations]
   );
 
   const activeConversation = useMemo(
-    () => llmConversations.find((c) => c.id === activeConversationId) || null,
-    [activeConversationId, llmConversations]
+    () => conversations.find((c) => c.id === activeConversationId) || null,
+    [activeConversationId, conversations]
   );
 
   // Suggested prompt ideas depending on syllabus contexts
@@ -182,271 +177,114 @@ export const LlmChatWorkspaceModal: React.FC<LlmChatWorkspaceModalProps> = ({
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
-      <div className="w-full max-w-6xl h-[85vh] bg-white rounded-2xl shadow-2xl flex border border-gray-200 overflow-hidden glass-panel">
-        
-        {/* Sidebar: LLM Conversations list */}
-        <div className="w-72 border-r border-gray-200/80 flex flex-col bg-slate-50/70 shrink-0">
-          <div className="p-4 border-b border-gray-200/80 flex items-center justify-between">
-            <span className="font-bold text-gray-700 flex items-center gap-1.5 text-sm">
-              <Bot className="w-4 h-4 text-blue-500" />
-              Chat Assistant
-            </span>
-            <button
-              onClick={startNewChat}
-              className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition-colors flex items-center justify-center"
-              title="New Conversation"
-            >
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 animate-fade-in" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="AI assistant"
+        onMouseDown={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl h-[85vh] bg-surface rounded-card border-ui border-line shadow-pop flex overflow-hidden"
+      >
+        {/* Past chats */}
+        <aside className="hidden md:flex w-64 border-r-ui border-line/40 flex-col shrink-0">
+          <div className="px-5 pt-6 pb-3 flex items-center justify-between">
+            <span className="font-display font-semibold">Chats</span>
+            <button onClick={startNewChat} className="p-1.5 rounded-ctl text-ink-muted hover:bg-surface-muted hover:text-ink" aria-label="New chat">
               <Plus className="w-4 h-4" />
             </button>
           </div>
-
-          {/* Conversations Scroll */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {llmConversations.length === 0 ? (
-              <div className="p-4 text-center text-xs text-gray-400">
-                No past conversations.
-              </div>
+          <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-1">
+            {conversations.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-ink-subtle">No chats yet.</p>
             ) : (
-              llmConversations.map((conv) => {
-                const isActive = conv.id === activeConversationId;
-                const lastMsg = conv.messages[conv.messages.length - 1]?.content || 'Empty chat';
-                return (
-                  <button
-                    key={conv.id}
-                    onClick={() => {
-                      setActiveConversationId(conv.id);
-                      setOptimisticMessage(null);
-                    }}
-                    className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-2.5 ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-md shadow-blue-200/50'
-                        : 'hover:bg-slate-100 text-gray-600'
-                    }`}
-                  >
-                    <MessageSquare className={`w-4 h-4 mt-0.5 shrink-0 ${isActive ? 'text-white' : 'text-blue-500'}`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-xs truncate">
-                        {conv.title || 'Untitled Chat'}
-                      </p>
-                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-blue-100' : 'text-gray-400'}`}>
-                        {lastMsg}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
+              conversations.map((conv) => (
+                <button
+                  key={conv.id}
+                  onClick={() => { setActiveConversationId(conv.id); setOptimisticMessage(null); }}
+                  className={`w-full text-left px-3 py-2.5 rounded-ctl text-sm truncate ${
+                    conv.id === activeConversationId ? 'bg-surface-muted font-medium text-ink' : 'text-ink-muted hover:bg-surface-muted'
+                  }`}
+                >
+                  {conv.title || 'Untitled chat'}
+                </button>
+              ))
             )}
           </div>
-          
-          <div className="p-3 border-t border-gray-200/60 bg-gray-100/50 text-[10px] text-gray-400 flex items-center gap-1.5 justify-center">
-            <Clock className="w-3.5 h-3.5" />
-            <span>History saved per course</span>
-          </div>
-        </div>
+        </aside>
 
-        {/* Main Work Area */}
-        <div className="flex-1 flex flex-col bg-white">
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-slate-50/40">
-            <div>
-              <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-                {activeConversation ? activeConversation.title : 'New AI Learning Session'}
-              </h3>
-              <p className="text-xs text-gray-400">
-                Ask doubts, generate study guides, and test your knowledge interactively.
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1.5 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-lg transition-colors"
-              title="Close Workspace"
-            >
-              <X className="w-5 h-5" />
+        {/* Conversation */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="px-8 pt-6 pb-3 flex items-center justify-between gap-4">
+            <h2 className="font-display text-xl font-semibold truncate">
+              {activeConversation ? activeConversation.title : 'Ask anything about this subject'}
+            </h2>
+            <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-ctl text-ink-muted hover:bg-surface-muted">
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-5 bg-slate-50/30">
+          <div className="flex-1 overflow-y-auto px-8 py-4">
             {displayMessages.length === 0 ? (
-              /* Welcome Interface */
-              <div className="h-full flex flex-col items-center justify-center max-w-xl mx-auto text-center space-y-6 animate-fade-in py-8">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-200/40">
-                  <Bot className="w-9 h-9 text-white animate-bounce" />
-                </div>
-                <div className="space-y-2">
-                  <h2 className="text-lg font-bold text-gray-800">
-                    Welcome to your AI Tutor Workspace
-                  </h2>
-                  <p className="text-xs text-gray-500 leading-relaxed">
-                    Ask me anything about your syllabus. I will format the information into interactive tables, tabs, and code blocks for easy study.
-                  </p>
-                </div>
-
-                {/* Prompt Cards Grid */}
-                <div className="grid grid-cols-2 gap-3 w-full mt-4">
-                  {suggestedPrompts.slice(0, 4).map((p, idx) => {
-                    const Icon = p.icon;
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => handleSend(p.text)}
-                        className="p-4 text-left bg-white border border-gray-200/80 rounded-xl hover:border-blue-400 hover:shadow-md hover:translate-y-[-1px] transition-all group"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-2 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="text-xs font-bold text-gray-700 block">{p.label}</span>
-                        <span className="text-[11px] text-gray-400 mt-1 block line-clamp-2">
-                          {p.text}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="max-w-md mx-auto pt-10 space-y-stack">
+                <p className="text-ink-muted mb-group">Try one of these, or type your own question below.</p>
+                {suggestedPrompts.slice(0, 4).map((p, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSend(p.text)}
+                    className="w-full text-left px-4 py-3 rounded-ctl border-ui border-line/30 hover:border-line/70 transition-colors"
+                  >
+                    <span className="font-medium block">{p.label}</span>
+                    <span className="text-sm text-ink-muted line-clamp-1">{p.text}</span>
+                  </button>
+                ))}
               </div>
             ) : (
-              /* Conversation Messages list */
-              <div className="space-y-4 max-w-4xl mx-auto">
+              <div className="max-w-2xl mx-auto space-y-group">
                 {displayMessages.map((message) => {
                   const isLlm = message.senderType === 'llm';
                   return (
-                    <div
-                      key={message.id}
-                      className={`flex gap-3 ${isLlm ? 'justify-start' : 'justify-end'}`}
-                    >
-                      {/* Avatar for AI */}
-                      {isLlm && (
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md">
-                          <Bot className="w-4.5 h-4.5 text-white" />
-                        </div>
-                      )}
-
-                      <div
-                        className={`flex flex-col max-w-[85%] ${
-                          isLlm ? 'items-start' : 'items-end'
-                        }`}
-                      >
-                        {/* Name header */}
-                        <span className="text-[10px] font-semibold text-gray-400 mb-1 px-1">
-                          {isLlm ? 'AI Assistant' : 'You'}
-                        </span>
-
-                        {/* Speech Bubble */}
-                        <div
-                          className={`rounded-2xl p-4 shadow-sm border ${
-                            isLlm
-                              ? 'bg-white border-gray-200 text-gray-800 rounded-tl-none'
-                              : 'bg-gradient-to-br from-blue-600 to-indigo-600 border-blue-600 text-white rounded-tr-none'
-                          }`}
-                        >
-                          {isLlm ? (
-                            <InteractiveContentRenderer content={message.content} />
-                          ) : (
-                            <p className="text-sm whitespace-pre-wrap leading-relaxed">{withoutPageContext(message.content)}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Avatar for User */}
-                      {!isLlm && (
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center shrink-0 border border-blue-200">
-                          <User className="w-4.5 h-4.5 text-blue-600" />
-                        </div>
+                    <div key={message.id} className={isLlm ? '' : 'flex justify-end'}>
+                      {isLlm ? (
+                        <InteractiveContentRenderer content={message.content} />
+                      ) : (
+                        <p className="max-w-[85%] bg-surface-muted rounded-card px-4 py-3 whitespace-pre-wrap">{withoutPageContext(message.content)}</p>
                       )}
                     </div>
                   );
                 })}
-
-                {/* AI Thinking Animation */}
                 {isWaiting && !(streamingReply?.text) && (
-                  <div className="flex gap-3 justify-start">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md animate-pulse">
-                      <Bot className="w-4.5 h-4.5 text-white" />
-                    </div>
-                    <div className="flex flex-col items-start max-w-[85%]">
-                      <span className="text-[10px] font-semibold text-gray-400 mb-1 px-1">
-                        AI Assistant
-                      </span>
-                      <div className="bg-white border border-gray-200 rounded-2xl rounded-tl-none p-4 shadow-sm min-w-[200px]">
-                        <div className="flex items-center gap-2 text-xs text-blue-500 font-semibold mb-2">
-                          <Loader className="w-4 h-4 animate-spin" />
-                          <span>AI is composing response...</span>
-                        </div>
-                        <div className="space-y-2 animate-pulse">
-                          <div className="h-3 bg-gray-100 rounded w-full" />
-                          <div className="h-3 bg-gray-100 rounded w-5/6" />
-                          <div className="h-3 bg-gray-100 rounded w-2/3" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <p className="text-ink-muted flex items-center gap-2"><Loader className="w-4 h-4 animate-spin" /> Thinking…</p>
                 )}
                 <div ref={messagesEndRef} />
               </div>
             )}
           </div>
 
-          {/* Footer Input Area */}
-          <div className="p-4 border-t border-gray-200/80 bg-white flex flex-col gap-3">
-            {/* Horizontal Scrollable Suggestions Row */}
-            <div className="flex gap-2 overflow-x-auto pb-1 max-w-4xl mx-auto w-full no-scrollbar">
-              {suggestedPrompts.map((p, idx) => {
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => handleSend(p.text)}
-                    disabled={isWaiting}
-                    className="px-3 py-1.5 bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 rounded-full border border-gray-200 hover:border-blue-300 text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 hover:translate-y-[-1px]"
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0 text-blue-400" />
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-
+          <div className="px-8 pb-6 pt-3">
             {error && (
-              <div className="max-w-4xl mx-auto w-full mb-2 px-4 py-2.5 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-sm text-red-600">
-                <span className="flex items-center gap-2">
-                  <X className="w-4 h-4" />
-                  {error}
-                </span>
-                <button onClick={() => setError(null)} className="hover:text-red-800">
-                  <X className="w-4 h-4" />
-                </button>
+              <div className="max-w-2xl mx-auto mb-3 flex items-center justify-between gap-3 text-sm text-danger">
+                <span>{error}</span>
+                <button onClick={() => setError(null)} aria-label="Dismiss" className="p-1"><X className="w-4 h-4" /></button>
               </div>
             )}
-
-            {/* Input Row */}
-            <form onSubmit={onSubmit} className="flex gap-2.5 max-w-4xl mx-auto w-full">
-              <div className="relative flex-1">
-                <textarea
-                  ref={textareaRef}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Ask the AI Tutor (Shift+Enter for new line, Enter to send)..."
-                  disabled={isWaiting}
-                  rows={2}
-                  className="w-full pl-4 pr-12 py-3 bg-slate-50 border border-gray-200 focus:border-blue-500 focus:bg-white rounded-xl outline-none resize-none text-sm transition-all focus:shadow-md max-h-32"
-                />
-              </div>
+            <form onSubmit={onSubmit} className="max-w-2xl mx-auto flex gap-3 items-end">
+              <textarea
+                ref={textareaRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Ask a question…"
+                disabled={isWaiting}
+                rows={2}
+                className="flex-1 px-4 py-3 bg-surface border-ui border-line/60 focus:border-line rounded-ctl outline-none resize-none max-h-32"
+              />
               <button
                 type="submit"
                 disabled={isWaiting || !draft.trim()}
-                className="btn-primary px-5 self-end h-[46px] rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20"
+                aria-label="Send"
+                className="h-11 w-11 shrink-0 rounded-ctl bg-accent text-black flex items-center justify-center disabled:opacity-50"
               >
-                {isWaiting ? (
-                  <Loader className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span className="text-xs font-semibold">Send</span>
-                  </>
-                )}
+                {isWaiting ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </button>
             </form>
           </div>

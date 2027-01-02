@@ -1,4 +1,5 @@
 import type {
+  DiscussionPost,
   AuthResponse,
   ClassGroup,
   Conversation,
@@ -14,6 +15,10 @@ import type {
   UnderstandingAnalytics,
   Message,
   Quiz,
+  Flashcard,
+  FlashcardDeck,
+  FlashcardDeckView,
+  FlashcardGrade,
   QuestionCluster,
   QuizResult,
   TeachingInsights,
@@ -21,7 +26,11 @@ import type {
   User,
   UserSummary,
   AdminStats,
+  AskOptions,
+  AssistantAction,
+  AssistantSuggestion,
 } from '../types';
+import type { AlertItem, Notice } from '../components/Notices/types';
 import { config } from './config';
 
 const TOKEN_KEY = 'symposium_token';
@@ -142,6 +151,12 @@ export const api = {
   },
 
   me: () => request<User>('/me'),
+  notices: (subjectId: string) => request<Notice[]>(`/subjects/${subjectId}/notices`),
+  postNotice: (subjectId: string, input: { title: string; body?: string; dueAt?: string }) =>
+    request<Notice>(`/subjects/${subjectId}/notices`, { method: 'POST', body: JSON.stringify(input) }),
+  deleteNotice: (noticeId: string) => request<void>(`/notices/${noticeId}`, { method: 'DELETE' }),
+  alerts: () => request<AlertItem[]>('/alerts'),
+  markAlertsRead: () => request<void>('/alerts/read', { method: 'POST' }),
   classes: () => request<ClassGroup[]>('/classes'),
   subjects: () => request<Course[]>('/subjects'),
   createSubject: (title: string, description: string, classId?: string | null) =>
@@ -162,8 +177,46 @@ export const api = {
 
   syllabi: (subjectId: string) => request<Syllabus[]>(`/subjects/${subjectId}/syllabi`),
   materials: (subjectId: string) => request<Material[]>(`/subjects/${subjectId}/materials`),
+  searchMaterials: (subjectId: string, q: string) =>
+    request<Material[]>(`/subjects/${subjectId}/materials?q=${encodeURIComponent(q)}`),
+  uploadMaterial: (subjectId: string, payload: { file: File; title?: string; kind: string; year?: number; topic?: string }) => {
+    const formData = new FormData();
+    formData.append('file', payload.file);
+    formData.append('kind', payload.kind);
+    if (payload.title) formData.append('title', payload.title);
+    if (payload.year) formData.append('year', String(payload.year));
+    if (payload.topic) formData.append('topic', payload.topic);
+    return request<Material>(`/subjects/${subjectId}/materials`, { method: 'POST', body: formData });
+  },
+  deleteMaterial: (id: string) => request<void>(`/materials/${id}`, { method: 'DELETE' }),
+  /** The file needs the login token, so it is fetched and opened as a local blob. */
+  async openMaterial(material: Pick<Material, 'id' | 'fileName' | 'contentType'>): Promise<void> {
+    const viewable = /^(application\/pdf|image\/|text\/plain)/.test(material.contentType);
+    // Open the tab now, while the click still counts, or browsers block it once the download finishes.
+    const tab = viewable ? window.open('', '_blank') : null;
+    try {
+      const token = tokenStore.get();
+      const response = await fetch(`${config.apiUrl}/materials/${material.id}/file`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error(await errorMessage(response));
+      const url = URL.createObjectURL(await response.blob());
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = material.fileName;
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      tab?.close();
+      throw error;
+    }
+  },
   generatedContent: (subjectId: string) => request<GeneratedContent[]>(`/subjects/${subjectId}/generated-content`),
-  updateGeneratedContent: (contentId: string, status: string, contentJson?: string) =>
+  updateGeneratedContent: (contentId: string, status: string | undefined, contentJson?: string) =>
     request<GeneratedContent>(`/generated-content/${contentId}`, {
       method: 'PUT',
       body: JSON.stringify({ status, contentJson }),
@@ -212,14 +265,14 @@ export const api = {
    * Sends a message to an AI conversation and streams the answer: onToken receives each piece of
    * text as the model writes it. Resolves with the saved assistant message.
    */
-  async streamMessage(conversationId: string, content: string, onToken: (text: string) => void): Promise<Message> {
+  async streamMessage(conversationId: string, content: string, onToken: (text: string) => void, opts: AskOptions = {}): Promise<Message> {
     const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' });
     const token = tokenStore.get();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const response = await fetch(`${config.apiUrl}/conversations/${conversationId}/messages/stream`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, mode: opts.mode, topicId: opts.topicId }),
     });
     if (!response.ok || !response.body) {
       throw new StreamUnavailableError(await errorMessage(response), response.status);
@@ -246,6 +299,7 @@ export const api = {
         if (dataLines.length === 0) continue;
         const data = JSON.parse(dataLines.join('\n'));
         if (event === 'token') onToken(data.t as string);
+        else if (event === 'actions') opts.onActions?.(data as AssistantAction[]);
         else if (event === 'done') saved = data as Message;
         else if (event === 'error') throw new Error(data.message ?? 'The AI assistant hit an error.');
       }
@@ -253,11 +307,13 @@ export const api = {
     if (!saved) throw new Error('The AI answer was interrupted. Please try again.');
     return saved;
   },
-  addMessage: (conversationId: string, content: string) =>
+  addMessage: (conversationId: string, content: string, opts: AskOptions = {}) =>
     request(`/conversations/${conversationId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, mode: opts.mode, topicId: opts.topicId }),
     }),
+  assistantSuggestions: (subjectId: string, topicId?: string) =>
+    request<AssistantSuggestion[]>(`/subjects/${subjectId}/assistant/suggestions${topicId ? `?topicId=${topicId}` : ''}`),
 
   async peerThreads(): Promise<Conversation[]> {
     const conversations = await request<Conversation[]>('/peer-threads');
@@ -282,6 +338,23 @@ export const api = {
   myUnderstanding: (subjectId: string) => request<UnderstandingEntry[]>(`/subjects/${subjectId}/understanding/me`),
   understandingAnalytics: (subjectId: string) =>
     request<UnderstandingAnalytics>(`/subjects/${subjectId}/analytics/understanding`),
+  /** Downloads a teacher CSV export (needs the sign-in header, so it can't be a plain link). */
+  downloadExport: async (subjectId: string, kind: 'quiz-results' | 'understanding') => {
+    const token = tokenStore.get();
+    const response = await fetch(`${config.apiUrl}/subjects/${subjectId}/export/${kind}.csv`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) throw new Error(await errorMessage(response));
+    const match = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '');
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = match?.[1] ?? `${kind}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  },
   teachingInsights: (subjectId: string) =>
     request<TeachingInsights>(`/subjects/${subjectId}/analytics/insights`, { method: 'POST' }),
   questionClusters: (subjectId: string) =>
@@ -290,6 +363,33 @@ export const api = {
     request<Quiz>(`/subjects/${subjectId}/quizzes`, { method: 'POST', body: JSON.stringify(payload) }),
   submitQuiz: (quizId: string, answers: Array<number | null>) =>
     request<QuizResult>(`/quizzes/${quizId}/attempts`, { method: 'POST', body: JSON.stringify({ answers }) }),
+
+  flashcardDecks: (subjectId: string) => request<FlashcardDeck[]>(`/subjects/${subjectId}/flashcards`),
+  createFlashcards: (subjectId: string, payload: { topic?: string; topicId?: string | null; notes?: string; count?: number }) =>
+    request<FlashcardDeckView>(`/subjects/${subjectId}/flashcards`, { method: 'POST', body: JSON.stringify(payload) }),
+  flashcardDeck: (deckId: string) => request<FlashcardDeckView>(`/flashcard-decks/${deckId}`),
+  deleteFlashcardDeck: (deckId: string) => request<void>(`/flashcard-decks/${deckId}`, { method: 'DELETE' }),
+  dueFlashcards: (subjectId: string, deckId?: string) =>
+    request<{ total: number; cards: Flashcard[] }>(`/subjects/${subjectId}/flashcards/due${deckId ? `?deckId=${deckId}` : ''}`),
+  reviewFlashcard: (cardId: string, grade: FlashcardGrade) =>
+    request<{ intervalDays: number; dueAt: string }>(`/flashcards/${cardId}/review`, { method: 'POST', body: JSON.stringify({ grade }) }),
+  discussion: (subjectId: string) => request<DiscussionPost[]>(`/subjects/${subjectId}/discussion`),
+  discussionNews: (subjectId: string) => request<{ count: number }>(`/subjects/${subjectId}/discussion/news`),
+  discussionSeen: (subjectId: string) => request<void>(`/subjects/${subjectId}/discussion/seen`, { method: 'PUT' }),
+  createPost: (subjectId: string, content: string, topicId?: string) =>
+    request<{ id: string }>(`/subjects/${subjectId}/discussion`, { method: 'POST', body: JSON.stringify({ content, topicId: topicId || null }) }),
+  createPostReply: (postId: string, content: string) =>
+    request<{ id: string }>(`/discussion/${postId}/replies`, { method: 'POST', body: JSON.stringify({ content }) }),
+  toggleHelpful: (type: 'question' | 'reply', id: string) =>
+    request<{ helpful: boolean }>(`/discussion/${type}/${id}/helpful`, { method: 'POST' }),
+  reportPost: (type: 'question' | 'reply', id: string) =>
+    request<void>(`/discussion/${type}/${id}/report`, { method: 'POST' }),
+  dismissReports: (type: 'question' | 'reply', id: string) =>
+    request<void>(`/discussion/${type}/${id}/dismiss-reports`, { method: 'POST' }),
+  setBestAnswer: (postId: string, replyId: string | null) =>
+    request<void>(`/discussion/${postId}/best-answer`, { method: 'PUT', body: JSON.stringify({ replyId }) }),
+  deletePost: (postId: string) => request<void>(`/discussion/${postId}`, { method: 'DELETE' }),
+  deletePostReply: (replyId: string) => request<void>(`/discussion/replies/${replyId}`, { method: 'DELETE' }),
 
   users: (search?: string) =>
     request<UserSummary[]>(`/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),
