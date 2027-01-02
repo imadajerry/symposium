@@ -28,4 +28,13 @@ class ContentReviewTest {
     assertFalse(ContentReview.isTeacherSettable("nonsense"));
     assertFalse(ContentReview.isTeacherSettable(null));
   }
+
+  @Test
+  void editedContentMustBeAJsonObject() {
+    org.junit.jupiter.api.Assertions.assertTrue(ContentReview.isValidEdit("{\"modules\":[]}"));
+    org.junit.jupiter.api.Assertions.assertFalse(ContentReview.isValidEdit("[1]"));
+    org.junit.jupiter.api.Assertions.assertFalse(ContentReview.isValidEdit("not json"));
+    org.junit.jupiter.api.Assertions.assertFalse(ContentReview.isValidEdit(null));
+    org.junit.jupiter.api.Assertions.assertFalse(ContentReview.isValidEdit("{\"a\":\"" + "x".repeat(600_000) + "\"}"));
+  }
 }
