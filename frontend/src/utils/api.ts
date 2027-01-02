@@ -21,6 +21,9 @@ import type {
   User,
   UserSummary,
   AdminStats,
+  AskOptions,
+  AssistantAction,
+  AssistantSuggestion,
 } from '../types';
 import { config } from './config';
 
@@ -212,14 +215,14 @@ export const api = {
    * Sends a message to an AI conversation and streams the answer: onToken receives each piece of
    * text as the model writes it. Resolves with the saved assistant message.
    */
-  async streamMessage(conversationId: string, content: string, onToken: (text: string) => void): Promise<Message> {
+  async streamMessage(conversationId: string, content: string, onToken: (text: string) => void, opts: AskOptions = {}): Promise<Message> {
     const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' });
     const token = tokenStore.get();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const response = await fetch(`${config.apiUrl}/conversations/${conversationId}/messages/stream`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, mode: opts.mode, topicId: opts.topicId }),
     });
     if (!response.ok || !response.body) {
       throw new StreamUnavailableError(await errorMessage(response), response.status);
@@ -246,6 +249,7 @@ export const api = {
         if (dataLines.length === 0) continue;
         const data = JSON.parse(dataLines.join('\n'));
         if (event === 'token') onToken(data.t as string);
+        else if (event === 'actions') opts.onActions?.(data as AssistantAction[]);
         else if (event === 'done') saved = data as Message;
         else if (event === 'error') throw new Error(data.message ?? 'The AI assistant hit an error.');
       }
@@ -253,11 +257,13 @@ export const api = {
     if (!saved) throw new Error('The AI answer was interrupted. Please try again.');
     return saved;
   },
-  addMessage: (conversationId: string, content: string) =>
+  addMessage: (conversationId: string, content: string, opts: AskOptions = {}) =>
     request(`/conversations/${conversationId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, mode: opts.mode, topicId: opts.topicId }),
     }),
+  assistantSuggestions: (subjectId: string, topicId?: string) =>
+    request<AssistantSuggestion[]>(`/subjects/${subjectId}/assistant/suggestions${topicId ? `?topicId=${topicId}` : ''}`),
 
   async peerThreads(): Promise<Conversation[]> {
     const conversations = await request<Conversation[]>('/peer-threads');

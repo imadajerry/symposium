@@ -19,6 +19,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
   const [page, setPage] = useState<NavId>('roadmap');
   const [discussTab, setDiscussTab] = useState<DiscussTab>('questions');
   const [aiOpen, setAiOpen] = useState(false);
+  const [aiTopic, setAiTopic] = useState<string | undefined>();
   const [showCourseUpload, setShowCourseUpload] = useState(false);
   const [ratingTopicId, setRatingTopicId] = useState<string | undefined>();
 
@@ -44,7 +45,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
         onHome={() => setInSubject(false)}
         badges={badges}
         onAdminClick={onAdminClick}
-        onToggleAi={() => setAiOpen((v) => !v)}
+        onToggleAi={() => { setAiTopic(undefined); setAiOpen((v) => !v); }}
       />
 
       <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-page pb-40">
@@ -53,7 +54,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
         <div key={inSubject ? page : 'home'} className="animate-fade-in">
           {!inSubject && <SubjectTiles onOpen={openSubject} onAddCourse={canManageCourses ? () => setShowCourseUpload(true) : undefined} />}
           {inSubject && page === 'roadmap' && (
-            <Roadmap onAskAi={() => setAiOpen(true)} onOpenMaterials={() => go('materials')} onOpenInsights={(topicId) => { setRatingTopicId(topicId); go('insights'); }} />
+            <Roadmap onAskAi={(_name, topicId) => { setAiTopic(topicId); setAiOpen(true); }} onOpenMaterials={() => go('materials')} onOpenInsights={(topicId) => { setRatingTopicId(topicId); go('insights'); }} />
           )}
           {inSubject && page === 'materials' && <div className="max-w-3xl mx-auto"><CourseViewer /></div>}
           {inSubject && page === 'discuss' && (
@@ -77,7 +78,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
         <>
           <div className="fixed inset-0 z-40 bg-black/40" onClick={() => setAiOpen(false)} aria-hidden />
           <aside aria-label="AI assistant" className="fixed inset-y-0 right-0 z-50 w-[min(100vw,26rem)] bg-canvas border-l-ui border-line shadow-pop flex flex-col">
-            <LlmDialog docked pageContext={AI_CONTEXT[inSubject ? page : 'roadmap']} onClose={() => setAiOpen(false)} />
+            <LlmDialog docked topicId={aiTopic} pageContext={AI_CONTEXT[inSubject ? page : 'roadmap']} onClose={() => setAiOpen(false)} />
           </aside>
         </>
       )}
