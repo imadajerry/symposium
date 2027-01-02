@@ -14,6 +14,10 @@ import type {
   UnderstandingAnalytics,
   Message,
   Quiz,
+  Flashcard,
+  FlashcardDeck,
+  FlashcardDeckView,
+  FlashcardGrade,
   QuestionCluster,
   QuizResult,
   TeachingInsights,
@@ -314,6 +318,16 @@ export const api = {
     request<Quiz>(`/subjects/${subjectId}/quizzes`, { method: 'POST', body: JSON.stringify(payload) }),
   submitQuiz: (quizId: string, answers: Array<number | null>) =>
     request<QuizResult>(`/quizzes/${quizId}/attempts`, { method: 'POST', body: JSON.stringify({ answers }) }),
+
+  flashcardDecks: (subjectId: string) => request<FlashcardDeck[]>(`/subjects/${subjectId}/flashcards`),
+  createFlashcards: (subjectId: string, payload: { topic?: string; topicId?: string | null; notes?: string; count?: number }) =>
+    request<FlashcardDeckView>(`/subjects/${subjectId}/flashcards`, { method: 'POST', body: JSON.stringify(payload) }),
+  flashcardDeck: (deckId: string) => request<FlashcardDeckView>(`/flashcard-decks/${deckId}`),
+  deleteFlashcardDeck: (deckId: string) => request<void>(`/flashcard-decks/${deckId}`, { method: 'DELETE' }),
+  dueFlashcards: (subjectId: string, deckId?: string) =>
+    request<{ total: number; cards: Flashcard[] }>(`/subjects/${subjectId}/flashcards/due${deckId ? `?deckId=${deckId}` : ''}`),
+  reviewFlashcard: (cardId: string, grade: FlashcardGrade) =>
+    request<{ intervalDays: number; dueAt: string }>(`/flashcards/${cardId}/review`, { method: 'POST', body: JSON.stringify({ grade }) }),
 
   users: (search?: string) =>
     request<UserSummary[]>(`/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),

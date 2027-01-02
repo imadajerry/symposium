@@ -24,6 +24,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
       "^/api/(conversations/[^/]+/messages(/stream)?"
           + "|subjects/[^/]+/analytics/insights"
           + "|subjects/[^/]+/quizzes"
+          + "|subjects/[^/]+/flashcards"
           + "|subjects/[^/]+/syllabi"
           + "|(subjects/[^/]+/)?syllabi/[^/]+/regenerate)$");
 
