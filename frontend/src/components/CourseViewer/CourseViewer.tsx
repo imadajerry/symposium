@@ -83,7 +83,8 @@ const CourseViewer: React.FC = () => {
         )}
       </header>
 
-      <Library subjectId={activeCourse.id} />
+      {/* Students start with the Library; teachers see what needs review first. */}
+      {!canManageCourses && <Library subjectId={activeCourse.id} />}
 
       <section>
         <h2 className={heading}>Syllabus</h2>
@@ -155,6 +156,8 @@ const CourseViewer: React.FC = () => {
           </ul>
         )}
       </section>
+
+      {canManageCourses && <Library subjectId={activeCourse.id} />}
 
       {editing && (() => {
         const target = generatedContent.find((c) => c.id === editing);
