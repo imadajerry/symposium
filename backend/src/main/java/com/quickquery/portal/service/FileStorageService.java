@@ -61,7 +61,7 @@ public class FileStorageService {
     }
   }
 
-  private String extractText(MultipartFile file, String contentType) throws IOException {
+  public String extractText(MultipartFile file, String contentType) throws IOException {
     String name = file.getOriginalFilename();
     if ("text/plain".equals(contentType)) {
       return new String(file.getBytes(), StandardCharsets.UTF_8);

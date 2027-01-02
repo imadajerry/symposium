@@ -292,21 +292,6 @@ public class PortalRepository {
     return jdbc.update("update syllabi set status = 'uploaded', error_message = 'Reset: server restarted during processing', updated_at = now() where status = 'processing'");
   }
 
-  public Material saveMaterial(UUID subjectId, UUID uploadedBy, String title, String fileName, String contentType, String storagePath, String extractedText) {
-    return jdbc.queryForObject("""
-        insert into course_materials (subject_id, uploaded_by, title, file_name, content_type, storage_path, extracted_text)
-        values (?, ?, ?, ?, ?, ?, ?)
-        returning id, subject_id, title, file_name, content_type, created_at
-        """, this::mapMaterial, subjectId, uploadedBy, title, fileName, contentType, storagePath, extractedText);
-  }
-
-  public List<Material> listMaterials(UUID subjectId) {
-    return jdbc.query("""
-        select id, subject_id, title, file_name, content_type, created_at
-        from course_materials where subject_id = ? order by created_at desc
-        """, this::mapMaterial, subjectId);
-  }
-
   /** Improvement 6: accepts rawLlmResponse and persists it alongside content_json. */
   public GeneratedContent saveGeneratedContent(UUID subjectId, UUID syllabusId, String status, String contentJson, String rawLlmResponse, String errorMessage) {
     return jdbc.queryForObject("""
@@ -701,10 +686,6 @@ public class PortalRepository {
         charCount,
         isTruncated
     );
-  }
-
-  private Material mapMaterial(ResultSet rs, int rowNum) throws SQLException {
-    return new Material(rs.getObject("id", UUID.class), rs.getObject("subject_id", UUID.class), rs.getString("title"), rs.getString("file_name"), rs.getString("content_type"), instant(rs, "created_at"));
   }
 
   private GeneratedContent mapGeneratedContent(ResultSet rs, int rowNum) throws SQLException {

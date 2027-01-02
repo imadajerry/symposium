@@ -80,13 +80,24 @@ export interface Syllabus {
   isTruncated?: boolean;
 }
 
+export type MaterialKind = 'notes' | 'study_material' | 'past_paper';
+
 export interface Material {
   id: string;
   subjectId: string;
   title: string;
   fileName: string;
   contentType: string;
+  kind: MaterialKind;
+  year?: number | null;
+  topic?: string | null;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploaderName: string;
+  uploaderRole: string;
   createdAt: Date | string;
+  /** Only on search results: the passage that matched. */
+  snippet?: string | null;
 }
 
 export interface GeneratedContent {
