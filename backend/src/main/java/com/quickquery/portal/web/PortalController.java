@@ -2,6 +2,7 @@ package com.quickquery.portal.web;
 
 import com.quickquery.portal.data.GenerationJobRepository;
 import com.quickquery.portal.data.PortalRepository;
+import com.quickquery.portal.service.AssistantCoach;
 import com.quickquery.portal.service.ContentReview;
 import com.quickquery.portal.data.QuizRepository;
 import com.quickquery.portal.service.EmbeddingService;
@@ -317,7 +318,7 @@ public class PortalController {
   }
 
   @PostMapping("/conversations/{conversationId}/messages")
-  public Message addMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId, @Valid @RequestBody CreateTextRequest request) {
+  public Message addMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId, @Valid @RequestBody AskAssistantRequest request) {
     Conversation conversation = writableConversation(user, conversationId);
     Message userMessage = repository.addMessage(conversationId, user.id(), "user", request.content());
     if ("llm".equals(conversation.scope())) {
@@ -326,10 +327,10 @@ public class PortalController {
       List<OllamaService.Turn> history = conversation.messages().stream()
           .map(m -> new OllamaService.Turn(m.senderType(), m.content()))
           .toList();
-      String answer = ollama.answerStudentQuestion(
+      String answer = ollama.streamStudentAnswer(
           request.content(), subjectTitle,
           retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)),
-          history);
+          history, coaching(user, conversation.subjectId(), request), null);
       repository.addMessage(conversationId, null, "llm", answer);
     }
     return userMessage;
@@ -342,7 +343,7 @@ public class PortalController {
    */
   @PostMapping(value = "/conversations/{conversationId}/messages/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   public SseEmitter streamMessage(@AuthenticationPrincipal ApiUser user, @PathVariable UUID conversationId,
-      @Valid @RequestBody CreateTextRequest request, HttpServletResponse response) {
+      @Valid @RequestBody AskAssistantRequest request, HttpServletResponse response) {
     Conversation conversation = writableConversation(user, conversationId);
     if (!"llm".equals(conversation.scope())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only AI conversations can be streamed");
@@ -359,7 +360,10 @@ public class PortalController {
             .toList();
         String answer = ollama.streamStudentAnswer(request.content(), subjectTitle,
             retrieval.retrieve(conversation.subjectId(), ollama.standaloneQuery(request.content(), history)), history,
+            coaching(user, conversation.subjectId(), request),
             piece -> send(emitter, "token", Map.of("t", piece)));
+        List<AssistantCoach.Action> actions = assistantActions(user, conversation.subjectId(), request);
+        if (!actions.isEmpty()) send(emitter, "actions", actions);
         Message saved = repository.addMessage(conversationId, null, "llm", answer);
         send(emitter, "done", saved);
         emitter.complete();
@@ -376,6 +380,39 @@ public class PortalController {
       }
     });
     return emitter;
+  }
+
+  /** One-tap prompts that fit what the user is looking at (their own ratings, or the class picture for teachers). */
+  @GetMapping("/subjects/{subjectId}/assistant/suggestions")
+  public List<AssistantCoach.Suggestion> assistantSuggestions(@AuthenticationPrincipal ApiUser user,
+      @PathVariable UUID subjectId, @RequestParam(required = false) UUID topicId) {
+    requireSubjectAccess(user, subjectId);
+    String topic = topicName(subjectId, topicId);
+    if (repository.canManageSubject(user, subjectId)) {
+      return AssistantCoach.teacherSuggestions(topic, repository.analytics(subjectId).topics());
+    }
+    return AssistantCoach.studentSuggestions(topic, quizService.recommend(subjectId, user.id()));
+  }
+
+  private String topicName(UUID subjectId, UUID topicId) {
+    if (topicId == null) return null;
+    return repository.listSyllabusTopics(subjectId).stream()
+        .filter(t -> t.id().equals(topicId)).map(t -> t.topicName()).findFirst().orElse(null);
+  }
+
+  /** Teaching mode plus private notes about the asker. Students get only their own data; teachers only class averages. */
+  private String coaching(ApiUser user, UUID subjectId, AskAssistantRequest request) {
+    String topic = topicName(subjectId, request.topicId());
+    String about = repository.canManageSubject(user, subjectId)
+        ? AssistantCoach.teacherContext(topic, repository.analytics(subjectId).topics())
+        : AssistantCoach.studentContext(topic, quizService.recommend(subjectId, user.id()));
+    return (about + "\n" + AssistantCoach.modeInstruction(request.mode())).strip();
+  }
+
+  private List<AssistantCoach.Action> assistantActions(ApiUser user, UUID subjectId, AskAssistantRequest request) {
+    if (repository.canManageSubject(user, subjectId)) return List.of();
+    return AssistantCoach.studentActions(request.content(), topicName(subjectId, request.topicId()), request.topicId(),
+        quizService.recommend(subjectId, user.id()));
   }
 
   private static final java.util.concurrent.ExecutorService STREAM_EXECUTOR =

@@ -22,7 +22,7 @@ const dotClass = (item: RoadmapTopic, signal?: TopicSignal) => {
 const attentionLabel = (signal?: TopicSignal) => (signal?.tone === 'danger' ? signal.label : undefined);
 
 interface RoadmapProps {
-  onAskAi: (topicName: string) => void;
+  onAskAi: (topicName: string, topicId: string) => void;
   onOpenMaterials: () => void;
   onOpenInsights: (topicId?: string) => void;
 }

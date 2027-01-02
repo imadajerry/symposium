@@ -296,7 +296,7 @@ export interface DataContextType {
   materials: Material[];
   conversations: Conversation[];
   startLlmConversation: (title: string) => Promise<Conversation>;
-  sendConversationMessage: (conversationId: string, content: string) => Promise<void>;
+  sendConversationMessage: (conversationId: string, content: string, opts?: AskOptions) => Promise<void>;
   /** The AI answer currently being streamed in, if any. */
   streamingReply: { conversationId: string; text: string } | null;
   peerThreads: Conversation[];
@@ -340,3 +340,14 @@ export interface FlashcardDeckView {
 }
 
 export type FlashcardGrade = 'again' | 'hard' | 'good' | 'easy';
+
+/** How the assistant should teach, and what the user has open. */
+export interface AskOptions {
+  mode?: 'simple' | 'example' | 'hint' | 'summary' | 'teach';
+  topicId?: string;
+  onActions?: (actions: AssistantAction[]) => void;
+}
+/** A one-tap prompt that fits the current screen. */
+export interface AssistantSuggestion { label: string; prompt: string; mode?: AskOptions['mode'] | null }
+/** A follow-up offered after an answer, e.g. a practice quiz. */
+export interface AssistantAction { type: 'quiz'; label: string; topic: string; topicId?: string | null }
