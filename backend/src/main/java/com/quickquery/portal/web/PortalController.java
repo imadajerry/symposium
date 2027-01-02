@@ -179,28 +179,6 @@ public class PortalController {
     return repository.listSyllabi(subjectId);
   }
 
-  @PostMapping("/subjects/{subjectId}/materials")
-  public Material uploadMaterial(
-      @AuthenticationPrincipal ApiUser user,
-      @PathVariable UUID subjectId,
-      @RequestParam MultipartFile file,
-      @RequestParam(required = false) String title
-  ) {
-    requireSubjectAccess(user, subjectId);
-    StoredFile storedFile = fileStorage.store(subjectId, file);
-    Material material = repository.saveMaterial(subjectId, user.id(), title == null || title.isBlank() ? storedFile.fileName() : title, storedFile.fileName(), storedFile.contentType(), storedFile.storagePath(), storedFile.extractedText());
-    if (repository.canManageSubject(user, subjectId)) {
-      retrieval.reindexSubjectAsync(subjectId);  // make the material searchable by the AI assistant
-    }
-    return material;
-  }
-
-  @GetMapping("/subjects/{subjectId}/materials")
-  public List<Material> materials(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
-    requireSubjectAccess(user, subjectId);
-    return repository.listMaterials(subjectId);
-  }
-
   @GetMapping("/subjects/{subjectId}/generated-content")
   public List<GeneratedContent> generatedContent(@AuthenticationPrincipal ApiUser user, @PathVariable UUID subjectId) {
     requireSubjectAccess(user, subjectId);

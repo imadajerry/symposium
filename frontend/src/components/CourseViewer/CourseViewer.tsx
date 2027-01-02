@@ -4,6 +4,7 @@ import { useAuth, useData } from '../../context';
 import EnrollmentModal from '../EnrollmentModal';
 import ContentEditor from '../ContentEditor';
 import GeneratedContentViewer from '../GeneratedContentViewer';
+import Library from '../Library';
 import { Button, EmptyState } from '../ui';
 
 const CourseViewer: React.FC = () => {
@@ -13,7 +14,6 @@ const CourseViewer: React.FC = () => {
     activeCourseId,
     generatedContent,
     syllabi,
-    materials,
     approveGeneratedContent,
     rejectGeneratedContent,
     editGeneratedContent,
@@ -82,6 +82,8 @@ const CourseViewer: React.FC = () => {
           </div>
         )}
       </header>
+
+      <Library subjectId={activeCourse.id} />
 
       <section>
         <h2 className={heading}>Syllabus</h2>
@@ -153,15 +155,6 @@ const CourseViewer: React.FC = () => {
           </ul>
         )}
       </section>
-
-      {materials.length > 0 && (
-        <section>
-          <h2 className={heading}>Files</h2>
-          <ul className="mt-group space-y-stack">
-            {materials.map((material) => <li key={material.id} className="text-lg">{material.title}</li>)}
-          </ul>
-        </section>
-      )}
 
       {editing && (() => {
         const target = generatedContent.find((c) => c.id === editing);

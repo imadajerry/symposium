@@ -174,6 +174,44 @@ export const api = {
 
   syllabi: (subjectId: string) => request<Syllabus[]>(`/subjects/${subjectId}/syllabi`),
   materials: (subjectId: string) => request<Material[]>(`/subjects/${subjectId}/materials`),
+  searchMaterials: (subjectId: string, q: string) =>
+    request<Material[]>(`/subjects/${subjectId}/materials?q=${encodeURIComponent(q)}`),
+  uploadMaterial: (subjectId: string, payload: { file: File; title?: string; kind: string; year?: number; topic?: string }) => {
+    const formData = new FormData();
+    formData.append('file', payload.file);
+    formData.append('kind', payload.kind);
+    if (payload.title) formData.append('title', payload.title);
+    if (payload.year) formData.append('year', String(payload.year));
+    if (payload.topic) formData.append('topic', payload.topic);
+    return request<Material>(`/subjects/${subjectId}/materials`, { method: 'POST', body: formData });
+  },
+  deleteMaterial: (id: string) => request<void>(`/materials/${id}`, { method: 'DELETE' }),
+  /** The file needs the login token, so it is fetched and opened as a local blob. */
+  async openMaterial(material: Pick<Material, 'id' | 'fileName' | 'contentType'>): Promise<void> {
+    const viewable = /^(application\/pdf|image\/|text\/plain)/.test(material.contentType);
+    // Open the tab now, while the click still counts, or browsers block it once the download finishes.
+    const tab = viewable ? window.open('', '_blank') : null;
+    try {
+      const token = tokenStore.get();
+      const response = await fetch(`${config.apiUrl}/materials/${material.id}/file`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error(await errorMessage(response));
+      const url = URL.createObjectURL(await response.blob());
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = material.fileName;
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      tab?.close();
+      throw error;
+    }
+  },
   generatedContent: (subjectId: string) => request<GeneratedContent[]>(`/subjects/${subjectId}/generated-content`),
   updateGeneratedContent: (contentId: string, status: string | undefined, contentJson?: string) =>
     request<GeneratedContent>(`/generated-content/${contentId}`, {
