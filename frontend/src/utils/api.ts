@@ -22,6 +22,7 @@ import type {
   UserSummary,
   AdminStats,
 } from '../types';
+import type { AlertItem, Notice } from '../components/Notices/types';
 import { config } from './config';
 
 const TOKEN_KEY = 'symposium_token';
@@ -142,6 +143,12 @@ export const api = {
   },
 
   me: () => request<User>('/me'),
+  notices: (subjectId: string) => request<Notice[]>(`/subjects/${subjectId}/notices`),
+  postNotice: (subjectId: string, input: { title: string; body?: string; dueAt?: string }) =>
+    request<Notice>(`/subjects/${subjectId}/notices`, { method: 'POST', body: JSON.stringify(input) }),
+  deleteNotice: (noticeId: string) => request<void>(`/notices/${noticeId}`, { method: 'DELETE' }),
+  alerts: () => request<AlertItem[]>('/alerts'),
+  markAlertsRead: () => request<void>('/alerts/read', { method: 'POST' }),
   classes: () => request<ClassGroup[]>('/classes'),
   subjects: () => request<Course[]>('/subjects'),
   createSubject: (title: string, description: string, classId?: string | null) =>

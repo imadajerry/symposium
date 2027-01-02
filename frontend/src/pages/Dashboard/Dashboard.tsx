@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CourseViewer, QuestionFeed, SentimentWidget, CourseUpload, LlmDialog, PeerThreads, Roadmap, SubjectTiles } from '../../components';
+import { DeadlineLine } from '../../components/Notices';
 import { TopBar } from '../../components/layout';
 import type { NavId } from '../../components/layout';
 import { Alert, Spinner, Tabs } from '../../components/ui';
@@ -52,6 +53,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAdminClick }) => {
 
         <div key={inSubject ? page : 'home'} className="animate-fade-in">
           {!inSubject && <SubjectTiles onOpen={openSubject} onAddCourse={canManageCourses ? () => setShowCourseUpload(true) : undefined} />}
+          {inSubject && page === 'roadmap' && <DeadlineLine />}
           {inSubject && page === 'roadmap' && (
             <Roadmap onAskAi={() => setAiOpen(true)} onOpenMaterials={() => go('materials')} onOpenInsights={(topicId) => { setRatingTopicId(topicId); go('insights'); }} />
           )}
